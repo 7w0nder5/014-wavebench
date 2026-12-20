@@ -70,7 +70,7 @@ node cli.mjs gate examples/cable.s1p reject 7e-9 6e-9 > far.s1p
 node cli.mjs osl examples/osl-raw.s1p examples/osl-open.s1p examples/osl-short.s1p examples/osl-load.s1p > corrected.s1p
 ```
 
-将结果与 [antenna.s1p](../examples/antenna.s1p) 叠加。校准样例假定三个理想标准，测量值包含方向性、源匹配和反射跟踪误差。对于带偏移延迟、寄生电容或电感的校准件，需要采用相应标准定义。
+将结果与 [antenna.s1p](../examples/antenna.s1p) 叠加。校准样例假定三个理想标准，测量值包含方向性、源匹配和反射跟踪误差。对于带偏移延迟、寄生电容或电感的校准件，使用[标准件校准](standards.md)逐行提供已知定义。
 
 ## 5　把设计交给另一个求解器
 
@@ -117,3 +117,9 @@ python validation/inductor.py
 [打开重复扫频实验](https://7w0nder5.github.io/014-wavebench/#repeat)。这一组示例使用更严格的 S21 下限 −1.15 dB，且包含扫频间增益、延迟和复偏移变化。检查最差点是否总在同一侧带边，逐条留一检查中有几次改变了判定。将 S21 限值改为 −1.20 dB，保持种子 14 和 4,096 次重抽不变。分别记录两次的最小裕量中位数、通过占比与发生判定改变的次数。
 
 只导入 [repeat](../examples/repeat) 里的前三份文件，设定 2350–2550 MHz、S11 ≤ −10 dB 和 S21 ≥ −1.15 dB，选择「精确枚举」。三条扫频有 27 种有序抽法，但只需实际求解 10 种不同的计数组合。此时通过的有 23 种有序抽法。小样本的枚举消除了随机重抽造成的波动，原始样本数量依然只有三份。
+
+## 9　用没有参与拟合的标准件核查校准
+
+[打开非理想标准件](https://7w0nder5.github.io/014-wavebench/#kit)。在「理想三件」和「建模三件」之间切换。分别记录方程残差与核查件的全带 RMS。两次使用同一组读数，思考三件标准为什么都能得到接近零的方程残差。
+
+切换到「建模四件」，展开「标准件核查与逐件留一」。检查哪一件被移除后预测最差。点「校准并分析不确定度」，在 2450 MHz 比较标准件定义和读数对结果的方差贡献。尝试将定义 RMS 设为 0，观察椭圆如何变化。[标准定义、输入格式及公开数据复现](standards.md)

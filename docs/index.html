@@ -205,7 +205,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
 }
 @media(max-width:890px){
  .ucSplit{grid-template-columns:1fr;gap:5px}
- nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}
  nav button{font-size:13px;padding:9px 0;border:0;border-radius:6px}
  nav button[aria-pressed=true]{background:#163733}
 }
@@ -219,9 +219,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
  .ucSource span:last-child{font-size:12px}
  nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
  nav button{font-size:clamp(11px,3.1vw,13px)}
- nav{grid-template-columns:repeat(6,minmax(0,1fr))}
- nav button{grid-column:span 2}
- nav button:nth-last-child(-n+2){grid-column:span 3}
+
 }
 .repeatStats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 16px;background:var(--bg);border-radius:10px}
 #repeatMarker{font-size:13px;color:var(--muted)}
@@ -259,6 +257,45 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
 #ucMap button:hover,#ucMap button:focus-visible{outline:1px solid var(--green);outline-offset:0;color:var(--ink)}
 #ucReadout{color:var(--green);font:13px/1.55 var(--mono)}
 @media(max-width:680px){#ucMap table{table-layout:auto;width:100%}#ucMap th:first-child{position:sticky;left:0;background:var(--bg)}}
+.kitStrip{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}
+.kitStrip .row{margin:0}
+#kitModes button{padding:8px 14px}
+#kitModes button[aria-pressed=true]{background:#153e37;color:var(--green)}
+.kitSplit{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;margin:10px 0 14px}
+.kitGraph,.kitEmpty,#kitEditor{background:var(--bg);padding:15px 18px;border-radius:12px}
+.kitEmpty{margin-top:15px;color:var(--muted)}
+.kitGraph .canvas{height:224px}
+.kitGraph .bar{font-size:13px;color:var(--muted);flex-wrap:wrap}
+.kitGraph select{margin-left:9px;padding:5px}
+#kitAt{color:var(--green);font:14px var(--mono)}
+#kitLegend,.kitStat{display:flex;gap:8px 15px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#kitLegend b,.kitStat b{color:var(--ink);font:14px var(--mono)}
+#kitLegend{margin-top:5px}
+#kitSummary{align-self:center}
+.kitBig{font:600 clamp(24px,2.2vw,31px)/1.8 var(--mono);margin-right:12px;color:var(--gold)}
+#kitWorst{color:var(--gold);padding:5px 8px}
+.kitStat{justify-content:space-between;border-top:1px solid var(--edge);padding:9px 0}
+#kitTable td:first-child,#kitTable td:nth-child(2),#ucSourceList td:nth-child(2){max-width:250px;white-space:normal;overflow-wrap:anywhere}
+.kitPair{display:grid;grid-template-columns:24px 1fr 2fr 2fr auto;gap:12px;align-items:end;margin:12px 0}
+.kitPair label,.kitPair span{color:var(--muted);font-size:12px}
+.kitPair span{align-self:center;font:13px var(--mono)}
+.kitPick{min-width:0}
+.kitPick button,.kitPair select{display:block;margin-top:4px;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.kitPair button,.kitPair select{padding:6px 9px;font-size:13px}
+#kitError:not(:empty){margin:12px 0}
+@media(max-width:820px){
+ .kitSplit{grid-template-columns:minmax(0,1fr);gap:12px}
+ .kitGraph{padding:12px}
+ .kitPair{grid-template-columns:20px minmax(0,1fr) auto;gap:6px;border-bottom:1px solid var(--edge);padding-bottom:12px}
+ .kitPick{grid-column:1/-1}
+ .kitPair>button{grid-row:1;grid-column:3}
+ .kitStrip .row,#kitResults .row{gap:7px}
+ .kitStrip button,#kitResults button{font-size:12px;padding:7px}
+ #kitModes{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #kitModes button{padding:7px 1px;white-space:normal}
+ .kitGraph .canvas{height:190px}
+}
+@media(min-width:891px) and (max-width:1080px){nav{gap:5px;padding:0 8px}nav button{font-size:12px;padding-inline:3px}}
 </style>
 </head>
 <body>
@@ -334,6 +371,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
       <button data-tab="match" data-en="L-match">阻抗匹配</button>
       <button data-tab="echo" data-en="Time domain">时域回波</button>
       <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
+      <button data-tab="kit" data-en="Standards">标准件校准</button>
       <button data-tab="filter" data-en="Filter design">滤波器设计</button>
       <button data-tab="extract" data-en="Inductor fit">电感建模</button>
       <button data-tab="uncertainty" data-en="Uncertainty">不确定度</button>
@@ -342,7 +380,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>
   </section>
-  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.2</span></footer>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.3</span></footer>
 </main>
 <dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
 <script type="module">// src/complex
@@ -1516,6 +1554,274 @@ function extractCoil(net, lastFitHz) {
   return {model,report:{lastFitHz,parameters,baseline,pi:metrics(model),rl:metrics(simple)}}
 }
 
+// src/oneport
+
+// m = d + t*g/(1-b*g), t=a+d*b. Solve [1,g,m*g] [d,a,b]^T = m.
+// Reorthogonalized thin complex QR, including the second projection in R.
+class CalibrationError extends Error {}
+function requireFit(valid,message) {
+  if (!valid) throw new CalibrationError(message)
+}
+const inner = (u,v) => u.reduce((s,x,i)=>add(s,mul(conj(x),v[i])),zero)
+const energy = a => a.reduce((s,[x,y])=>s+x*x+y*y,0)
+function backSolve(r,v) {
+  const x = v.slice()
+  for (let i=2; i>=0; i--) {
+    for (let j=i+1; j<3; j++) x[i] = sub(x[i],mul(r[i][j],x[j]))
+    x[i] = scale(x[i],1/r[i][i][0])
+  }
+  return x
+}
+function adjointSolve(r,v) {
+  const x = v.slice()
+  for (let i=0; i<3; i++) {
+    for (let j=0; j<i; j++) x[i] = sub(x[i],mul(conj(r[j][i]),x[j]))
+    x[i] = scale(x[i],1/r[i][i][0])
+  }
+  return x
+}
+
+function fitOnePort(m,g) {
+  check(Array.isArray(m) && Array.isArray(g) && m.length===g.length && m.length>=3 && m.length<=8,
+    'Use 3–8 fitted standards')
+  for (const values of [m,g]) for (const z of values) {
+    check(Array.isArray(z) && z.length===2 && Number.isFinite(z[0]) && Number.isFinite(z[1]),
+      'Expected finite complex standard values')
+  }
+  const cols = [g.map(()=>one),g,g.map((v,i)=>mul(m[i],v))]
+  const norm = Math.sqrt(cols.reduce((s,v)=>s+energy(v),0))
+  const q = [], r = Array.from({length:3},()=>[zero,zero,zero])
+  for (let j=0; j<3; j++) {
+    let v = cols[j]
+    for (let pass=0; pass<2; pass++) for (let i=0; i<j; i++) {
+      const h = inner(q[i],v)
+      r[i][j] = add(r[i][j],h)
+      v = v.map((x,k)=>sub(x,mul(q[i][k],h)))
+    }
+    const length = Math.sqrt(energy(v))
+    requireFit(length > 1e-12*norm,'Rank-deficient standard set')
+    r[j][j] = [length,0]
+    q.push(v.map(x=>scale(x,1/length)))
+  }
+  const conditionF = norm*Math.sqrt([0,1,2].reduce((s,j)=>
+    s+energy(backSolve(r,[0,1,2].map(i=>i===j ? one : zero))),0))
+  requireFit(conditionF <= 1e8,'Ill-conditioned standard set')
+  const [d,a,b] = backSolve(r,q.map(col=>inner(col,m)))
+  const tracking = add(a,mul(d,b))
+  requireFit(abs(tracking) > 1e-10*Math.max(1,abs(a),abs(d)*abs(b)),'Vanishing reflection tracking')
+  const residual = m.map((y,i)=>sub(sub(y,d),mul(g[i],add(a,mul(b,y)))))
+  return {d,a,b,tracking,conditionF,q,r,residual}
+}
+
+function correctOnePort({d,a,b},m) {
+  const den = add(a,mul(b,m))
+  requireFit(abs(den)>1e-12*Math.max(1,abs(a),abs(b)*abs(m)),'Unstable one-port correction')
+  const value = div(sub(m,d),den)
+  requireFit(abs(value)<=1e9,'Corrected response outside supported S range')
+  return value
+}
+
+function refit(v) {
+  const n = (v.length-1)/2
+  return fitOnePort(v.slice(1,n+1),v.slice(n+1))
+}
+function solveCalibrated(v) {
+  return [correctOnePort(refit(v),v[0])]
+}
+
+// Differentiate the least-squares stationarity condition. The residual term
+// contains a conjugate, so real and imaginary directions are independent.
+// dc = R^-1 [ Q^H (dm-dA c) + R^-H dA^H (m-A c) ].
+function calibrationJacobian(values) {
+  const fit = refit(values)
+  const {a,b,q,r,residual} = fit
+  const u = values[0], out = correctOnePort(fit,u)
+  const n = residual.length
+  const denominator = add(a,mul(b,u))
+  const jacobian = [[],[]]
+  for (let j=0; j<values.length; j++) for (const h of [one,[0,1]]) {
+    let du = h, dd = zero, da = zero, db = zero
+    if (j) {
+      du = zero
+      const i = (j-1)%n
+      const dm = j<=n ? h : zero, dg = j>n ? h : zero
+      const product = add(mul(dm,values[1+n+i]),mul(values[1+i],dg))
+      const dy = sub(dm,add(mul(a,dg),mul(b,product)))
+      const extra = adjointSolve(r,[zero,mul(conj(dg),residual[i]),mul(conj(product),residual[i])])
+      ;[dd,da,db] = backSolve(r,q.map((col,k)=>add(mul(conj(col[i]),dy),extra[k])))
+    }
+    const change = add(da,add(mul(db,u),mul(b,du)))
+    const dz = div(sub(sub(du,dd),mul(out,change)),denominator)
+    jacobian[0].push(dz[0])
+    jacobian[1].push(dz[1])
+  }
+  return {nominal:[out],jacobian}
+}
+
+const kitLimit = 120000
+const formatId = 'wavebench.one-port.v1'
+function aligned(reference,net) {
+  check(net.ports===1 && reference.ports===1,'One-port sweeps required')
+  check(net.z0===reference.z0,'Reference impedances must agree')
+  check(net.points.length===reference.points.length && net.points.every((p,i)=>p.f===reference.points[i].f),
+    'Frequency grids must match exactly')
+}
+function validRoles(standards) {
+  check(Array.isArray(standards) && standards.every(s=>s && ['fit','check'].includes(s.role)),
+    'Choose fit or check for each standard')
+  const n = standards.filter(s=>s.role==='fit').length
+  check(n>=3 && n<=8 && standards.length-n<=4,'Use 3–8 fitted and 0–4 check standards')
+}
+function packKit(standards) {
+  validRoles(standards)
+  for (const row of standards) for (const net of [row.measured,row.definition])
+    check(Array.isArray(net?.points),'Provide a reading and definition for every standard')
+  const ref = standards[0].measured
+  check(ref.points.length*standards.length<=kitLimit,'Calibration exceeds 120000 standard points')
+  const list = standards.map(({measured,definition,role})=>{
+    for (const net of [measured,definition]) aligned(ref,validate(net))
+    return {role,measuredName:measured.name,definitionName:definition.name,
+      measured:measured.points.map(p=>p.s[0]),definition:definition.points.map(p=>p.s[0])}
+  })
+  return {format:formatId,z0:ref.z0,frequenciesHz:ref.points.map(p=>p.f),standards:list}
+}
+
+function exactKeys(data,names) {
+  check(data && typeof data==='object' && !Array.isArray(data) && Object.keys(data).length===names.length &&
+    names.every(key=>Object.hasOwn(data,key)),'Invalid calibration kit fields')
+}
+function unpackKit(data) {
+  exactKeys(data,['format','z0','frequenciesHz','standards'])
+  check(data.format===formatId,'Unsupported calibration kit format')
+  validRoles(data.standards)
+  const f = data.frequenciesHz
+  check(Array.isArray(f) && f.length*data.standards.length<=kitLimit,'Invalid calibration grid or size')
+  const net = (name,values) => {
+    check(typeof name==='string' && name.length>0 && name.length<=1024,'Invalid standard name')
+    check(Array.isArray(values) && values.length===f.length && values.every(z=>Array.isArray(z) && z.length===2),
+      'Each standard requires one RI pair per frequency')
+    return validate({name,ports:1,z0:data.z0,points:values.map((z,i)=>({f:f[i],s:[z]}))})
+  }
+  const list = data.standards.map(row=>{
+    exactKeys(row,['role','measuredName','definitionName','measured','definition'])
+    return {role:row.role,measured:net(row.measuredName,row.measured),definition:net(row.definitionName,row.definition)}
+  })
+  for (let i=0; i<list.length; i++) for (let j=0; j<i; j++) {
+    const equal = (a,b)=>a.points.every((p,k)=>p.s[0][0]===b.points[k].s[0][0] && p.s[0][1]===b.points[k].s[0][1])
+    check(!equal(list[i].measured,list[j].measured),'Duplicate measured trace across standard rows')
+    if (list[i].role==='fit' && list[j].role==='fit')
+      check(!equal(list[i].definition,list[j].definition),'Duplicate fitted definition trace')
+  }
+  return list
+}
+
+function complexStats() {
+  let peak = -1, sum = 0, worstHz = null, count = 0, maxDb = null, maxDeg = null
+  return {
+    push(value,known,f) {
+      const error = abs(sub(value,known))
+      if (error>peak) { peak=error; worstHz=f }
+      sum += error**2
+      count++
+      if (Math.min(abs(value),abs(known))>1e-12) {
+        maxDb = Math.max(maxDb ?? 0,Math.abs(20*Math.log10(abs(value)/abs(known))))
+        maxDeg = Math.max(maxDeg ?? 0,Math.abs(arg(mul(value,conj(known)))*180/Math.PI))
+      }
+      return error
+    },
+    result() {
+      return count ? {count,rms:Math.sqrt(sum/count),peak,worstHz,maxAbsDb:maxDb,maxAbsDeg:maxDeg} : null
+    }
+  }
+}
+
+function *fitKitSteps(data) {
+  const standards = unpackKit(data)
+  const fit = standards.filter(s=>s.role==='fit')
+  const sizes = data.frequenciesHz.length
+  const audit = standards.map(()=>complexStats())
+  const omissions = fit.map(()=>complexStats())
+  const issues = fit.map(()=>null)
+  const samples = []
+  let worstCondition = null, worstCheck = null
+  for (let i=0; i<sizes; i++) {
+    if (i && i%128===0) yield i
+    const f = data.frequenciesHz[i]
+    try {
+      const m = fit.map(row=>row.measured.points[i].s[0])
+      const g = fit.map(row=>row.definition.points[i].s[0])
+      const solution = fitOnePort(m,g)
+      const {d,a,b,tracking,conditionF,residual} = solution
+      if (!worstCondition || conditionF>worstCondition.value) worstCondition = {value:conditionF,frequencyHz:f}
+      const errors = standards.map(({role,measured,definition},j)=>{
+        const value = correctOnePort(solution,measured.points[i].s[0])
+        const error = audit[j].push(value,definition.points[i].s[0],f)
+        if (role==='check' && (!worstCheck || error>worstCheck.value)) worstCheck = {value:error,frequencyHz:f,row:j+1}
+        return error
+      })
+      if (fit.length>=4) for (let k=0; k<fit.length; k++) {
+        const retain = (_,j)=>j!==k
+        try {
+          const other = fitOnePort(m.filter(retain),g.filter(retain))
+          omissions[k].push(correctOnePort(other,m[k]),g[k],f)
+        } catch (err) {
+          if (!(err instanceof CalibrationError)) throw err
+          if (!issues[k]) issues[k] = {frequencyHz:f,reason:err.message}
+        }
+      }
+      samples.push({frequencyHz:f,directivity:d,sourceMatch:b,reflectionTracking:tracking,a,conditionF,
+        fitResidualRms:Math.sqrt(energy(residual)/fit.length),errors})
+    } catch (err) { throw new Error(f+' Hz · '+err.message) }
+  }
+  let k = 0
+  const rows = data.standards.map(({role,measuredName,definitionName},i)=>{
+    const item = {row:i+1,role,measuredName,definitionName,correctedError:audit[i].result()}
+    if (role==='fit' && fit.length>=4) {
+      item.leaveOneOut = issues[k] ? null : omissions[k].result()
+      item.leaveOneOutFailure = issues[k++]
+    }
+    return item
+  })
+  const report = {method:'One-port complex QR',z0:data.z0,points:sizes,rank:3,fitCount:fit.length,
+    checkCount:rows.length-fit.length,firstHz:samples[0].frequencyHz,lastHz:samples.at(-1).frequencyHz,
+    worstCondition,worstCheck,standards:rows,samples}
+  return {report,standards}
+}
+
+function fitKit(data) {
+  const stream = fitKitSteps(data)
+  let result = stream.next()
+  while (!result.done) result = stream.next()
+  return result.value
+}
+
+function applyKit(raw,solution) {
+  aligned(solution.standards[0].measured,raw)
+  return transform(raw,([m],f,i)=>{
+    const row = solution.report.samples[i]
+    return [correctOnePort({d:row.directivity,a:row.a,b:row.sourceMatch},m)]
+  })
+}
+
+function kitInput(raw,solution) {
+  aligned(solution.standards[0].measured,raw)
+  const sources = [{name:'measured',net:raw,group:'measured'}]
+  for (const group of ['standard','definition']) solution.standards.forEach((row,i)=>{
+    if (row.role==='fit') sources.push({name:group+(i+1),group,net:group==='standard'?row.measured:row.definition})
+  })
+  const terms = sources.map(s=>({name:s.name,channel:'S11'}))
+  const basis = sources.flatMap(s=>['re','im'].map(k=>s.name+'.S11.'+k))
+  return {sources,terms,basis,outputCount:1,calibration:true}
+}
+
+function kitCsv(report) {
+  const header = ['Hz','directivity_re','directivity_im','sourceMatch_re','sourceMatch_im',
+    'tracking_re','tracking_im','conditionF','fitResidualRms',
+    ...report.standards.map(r=>r.role+r.row+'_absGammaError')]
+  return [header.join(','),...report.samples.map(s=>[s.frequencyHz,...s.directivity,...s.sourceMatch,
+    ...s.reflectionTracking,s.conditionF,s.fitResidualRms,...s.errors].join(','))].join('\n')+'\n'
+}
+
 // src/covariance
 
 const vector = n => Array(n).fill(0)
@@ -1586,6 +1892,7 @@ function uncertaintyModel(input, spec) {
   const {basis,terms,sources} = input
   const custom = Object.hasOwn(spec,'covariance')
   const required = custom ? ['units','basis','covariance'] :
+    input.calibration ? ['receiverRms','standardRms','definitionRms'] :
     ['receiverRms','leftRms','rightRms','iqCorrelation','networkCorrelation']
   for (const key of Object.keys(spec)) check(required.includes(key) || ['seed','trials'].includes(key),
     'Unexpected uncertainty field: '+key)
@@ -1601,6 +1908,12 @@ function uncertaintyModel(input, spec) {
     check(Array.isArray(spec.basis) && spec.basis.length === n &&
       basis.every((b,i) => b === spec.basis[i]),'Covariance basis or order does not match the input')
     covariance = spec.covariance
+  } else if (input.calibration) {
+    const levels = {measured:spec.receiverRms,standard:spec.standardRms,definition:spec.definitionRms}
+    check(Object.values(levels).every(x=>Number.isFinite(x) && x>=0 && x<=1),
+      'Use linear complex RMS values in [0,1]')
+    covariance = matrix(n,n)
+    for (let i=0; i<n; i++) covariance[i][i] = levels[sources[i>>1].group]**2/2
   } else {
     const {receiverRms,leftRms,rightRms,iqCorrelation,networkCorrelation} = spec
     const levels = {measured:receiverRms,left:leftRms,right:rightRms}
@@ -1744,7 +2057,7 @@ function linearUncertainty(model,index) {
       'Repeat covariance belongs to a different frequency or mean')
   }
   const values = sources.flatMap(s => s.net.points[index].s)
-  const {nominal,jacobian} = responseJacobian(values,outputCount)
+  const {nominal,jacobian} = input.calibration ? calibrationJacobian(values) : responseJacobian(values,outputCount)
   const rows = jacobian.map(row => projected(row,factor,rank))
   const outputCovariance = rows.map(a => rows.map(b => dotProduct(a,b)))
   check(outputCovariance.every(row => row.every(Number.isFinite)),'Nonfinite propagated covariance')
@@ -1752,7 +2065,8 @@ function linearUncertainty(model,index) {
     const result = termUncertainty(z,j,outputCovariance)
     let offset = 0, cross = 0
     const variance = {}
-    for (const {name,net} of sources) {
+    const sourceBudget = []
+    for (const {name,group,net} of sources) {
       const end = offset+2*net.ports**2
       let sum = 0
       for (let i = offset; i < end; i++) for (let k = offset; k < end; k++) {
@@ -1762,11 +2076,17 @@ function linearUncertainty(model,index) {
         cross += 2*covariance[i][k]*(jacobian[2*j][i]*jacobian[2*j][k]+jacobian[2*j+1][i]*jacobian[2*j+1][k])
       }
       check(Number.isFinite(sum) && Number.isFinite(cross),'Variance contribution exceeds numeric range')
-      variance[name] = Math.max(0,sum)
+      variance[group ?? name] = (variance[group ?? name] ?? 0)+Math.max(0,sum)
+      if (input.calibration) {
+        // Unit complex RMS with equal, independent real and imaginary parts.
+        const gain = Math.hypot(jacobian[0][offset],jacobian[0][offset+1],
+          jacobian[1][offset],jacobian[1][offset+1])/Math.SQRT2
+        sourceBudget.push({name,group,gain,variance:Math.max(0,sum)})
+      }
       offset = end
     }
     variance.cross = cross
-    return {...result,variance}
+    return input.calibration ? {...result,variance,sourceBudget} : {...result,variance}
   })
   return {frequencyHz:point.f,values,nominal,jacobian,outputCovariance,terms}
 }
@@ -1835,7 +2155,7 @@ function *simulateUncertainty(model,linear,previewCount = 0) {
   let rejected = 0
   const reasons = new Map()
   for (let trial = 0; trial < trials; trial++) {
-    if (trial && trial%512 === 0) yield trial
+    if (trial && trial%(model.input.calibration ? 128 : 512) === 0) yield trial
     for (let i = 0; i < rank; i++) delta[i] = normal()
     const draw = values.map(([x,y],i) => {
       const a = factor[2*i], b = factor[2*i+1]
@@ -1843,10 +2163,10 @@ function *simulateUncertainty(model,linear,previewCount = 0) {
       return [x,y]
     })
     let output
-    try { output = solveSample(draw,terms.length) }
+    try { output = model.input.calibration ? solveCalibrated(draw) : solveSample(draw,terms.length) }
     catch (err) {
-      if (!(err instanceof Error) || !['Fixture transmission below −100 dB','Unstable fixture inversion',
-        'Singular or ill-conditioned complex division','Output outside supported S range'].includes(err.message)) throw err
+      if (!(err instanceof CalibrationError) && (!(err instanceof Error) || !['Fixture transmission below −100 dB','Unstable fixture inversion',
+        'Singular or ill-conditioned complex division','Output outside supported S range'].includes(err.message))) throw err
       rejected++
       reasons.set(err.message,(reasons.get(err.message) || 0)+1)
       continue
@@ -1885,6 +2205,8 @@ function uncertaintyReport(model,linear,simulation = null) {
   const {input,rank,covariance,discarded,spec} = model
   const {frequencyHz,values,jacobian,outputCovariance,terms} = linear
   return {method:'pointwise Gaussian RI',confidenceMass:.95,units:'linear-ri',frequencyHz,
+    ...(input.calibration ? {calibration:{method:'One-port complex QR',sources:input.sources.map(s=>
+      ({name:s.name,file:s.net.name}))}} : {}),
     ...(model.repeats ? {repeats:model.repeats,additionalConfig:model.additional} : {}),
     z0:input.sources[0].net.z0,basis:input.basis,outputBasis:terms.flatMap(t=>['re','im'].map(part=>'output.'+t.channel+'.'+part)),
     nominalInput:values.flat(),config:spec,covariance,rank,maxDiscardedCorrelation:discarded,
@@ -2158,6 +2480,43 @@ function repeatDemo() {
     return {...noisy,name:'sweep-'+String(k+1).padStart(2,'0')+'.s2p'}
   })
   return repeatSet(sweeps)
+}
+
+// src/kit-demo
+
+// Synthetic definitions at the DUT plane. Offset length is a one-way delay.
+function kitDemo(mode='multi') {
+  check(['ideal','defined','multi'].includes(mode),'Unknown standard model')
+  const dut = loadDemo()
+  const normal = normalStream(14023)
+  function response(name,model) {
+    return {...transform(dut,(_,f)=>[model(tau*f)]),name:name+'.s1p'}
+  }
+  function measured(net,name) {
+    return {...transform(net,([g],f)=>{
+      const d = polar(.035,-tau*f*.13e-9)
+      const b = polar(.095,tau*f*.032e-9)
+      const t = polar(.82,-tau*f*.31e-9)
+      const rms = .00035/Math.SQRT2
+      return [add(add(d,div(mul(t,g),sub(one,mul(b,g)))),[rms*normal(),rms*normal()])]
+    }),name:name+'-measured.s1p'}
+  }
+  const offset = (g,w,ps,loss)=>mul(g,polar(10**(-loss/20),-2*w*ps*1e-12))
+  const rows = [
+    ['open',w=>offset(reflection([0,-1/(w*55e-15)],50),w,11,.045)],
+    ['short',w=>offset(reflection([.035,w*28e-12],50),w,9,.032)],
+    ['load',w=>reflection([50.3,w*65e-12],50)],
+    ['delay',w=>offset([-1,0],w,57,.12)],
+    ['verify',w=>reflection([30,w*2.8e-9],50)]
+  ].map(([name,model])=>{
+    const definition = response(name+'-defined',model)
+    return {role:name==='verify'?'check':'fit',definition,measured:measured(definition,name)}
+  })
+  if (mode!=='multi') rows.splice(3,1)
+  if (mode==='ideal') [one,[-1,0],zero].forEach((value,i)=>{
+    rows[i].definition = response(['open','short','load'][i]+'-ideal',()=>value)
+  })
+  return {raw:measured(dut,'dut'),dut,rows,kit:packKit(rows)}
 }
 
 // web/plots
@@ -2565,14 +2924,18 @@ function uncertaintyLab(input,initial,ui) {
   const {sources,outputCount} = input
   const {empirical} = ui
   const raw = sources[0].net
-  const paired = sources.length > 1
+  const calibrated = !!input.calibration
+  const paired = !calibrated && sources.length > 1
   const both = sources.length === 3
   const number = (v,d=5) => v === null || v === undefined ? '—' : compact(v,d)
   const percent = v => v === null || v === undefined ? '—' : (100*v).toFixed(2)+'%'
   const rmsLabel = tr('复误差 RMS','Complex RMS')
   const param = (text,id,value) => field(text,id,value)
   const buttons = channels.slice(0,outputCount).map((ch,j) => [j,ch])
-  const defaults = empirical ? {
+  const defaults = calibrated ? {
+    receiverRms:empirical ? 0 : .00035,standardRms:empirical ? 0 : .00035,
+    definitionRms:empirical ? 0 : .0005,trials:4096,seed:14
+  } : empirical ? {
     receiverRms:0,leftRms:0,rightRms:0,iqCorrelation:0,networkCorrelation:0,trials:8192,seed:14
   } : {
     receiverRms:.001,leftRms:paired ? .0007 : 0,rightRms:both ? .0007 : 0,
@@ -2583,7 +2946,11 @@ function uncertaintyLab(input,initial,ui) {
   const atPoint = i => empirical ? withRepeatCovariance(extra,empirical(i)) : extra
   let index = initial, generation = 0, disposed = false
   let model, extra, linear, simulation, clouds
-  const baseParams = [
+  const baseParams = calibrated ? [
+    [tr('被测件读数 RMS','DUT reading RMS'),'receiverRms',defaults.receiverRms],
+    [tr('标准件读数 RMS','Standard reading RMS'),'standardRms',defaults.standardRms],
+    [tr('标准件定义 RMS','Definition RMS'),'definitionRms',defaults.definitionRms]
+  ] : [
     [empirical ? tr('附加测量 RMS','Extra measured RMS') : tr('测量 RMS','Measured RMS'),'receiverRms',.001],
     ...(paired ? [[tr('左夹具 RMS','Left RMS'),'leftRms',.0007]] : []),
     ...(both ? [[tr('右夹具 RMS','Right RMS'),'rightRms',.0007]] : []),
@@ -2591,14 +2958,14 @@ function uncertaintyLab(input,initial,ui) {
     ...(paired ? [[tr('网络间相关','Network corr.')+' ρ','networkCorrelation',.45]] : [])
   ]
   html('work','<div class="ucTop"><div><h3>'+tr('测量不确定度','Measurement uncertainty')+
-    '</h3>'+hint(empirical ?
+    '</h3>'+hint((calibrated ? tr('每次抽样重拟合，核查件不参与。默认各输入及实虚部独立。','Refit each draw without check standards. All inputs and I/Q are independent by default. ') : '')+(empirical ?
       (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') : '')+
       tr('按频点估计均值协方差。椭圆为高斯近似，重复测量无法揭示共同偏差。',
         'Mean covariance from repeats at each point. Gaussian approximation. Shared bias is invisible to repeats.') :
       (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') :
-      tr('直接分析当前网络。','Analyzing this network directly. '))+
+      calibrated ? '' : tr('直接分析当前网络。','Analyzing this network directly. '))+
       tr('输入值为假设的高斯误差，每次只分析一个频点，不代表仪器精度。',
-        'Gaussian errors are assumptions for one frequency. These are not instrument specifications.'))+
+        'Gaussian errors are assumptions for one frequency. These are not instrument specifications.')))+
     '</div><div class="row">'+button('ucImport',tr('载入配置','Load config'))+
     '<input id="ucFile" hidden type="file" accept=".json">'+button('ucMatrix',tr('导出协方差','Save covariance'))+
     button('ucPreset',tr('重置参数','Reset'))+'</div></div>'+
@@ -2624,13 +2991,20 @@ function uncertaintyLab(input,initial,ui) {
       '<div class="bar"><h3>'+tr('预测与抽样','Prediction and simulation')+'</h3><span id="ucAt" class="teal"></span></div>'+
       '<div id="ucNominal" class="hint"></div><div id="ucNumbers"></div><div class="hint" id="ucWarnings"></div>'+
       '<h3>'+tr('复误差方差分解','Complex error variance')+'</h3><div id="ucBudget"></div>'+
-      '</div></div><details class="ucMatrixPanel" id="ucCorrelation"><summary>'+
+      '</div></div>'+
+      (calibrated ? '<details class="ucMatrixPanel" id="ucSources"><summary>'+
+        tr('逐项误差增益与方差','Gain and variance by source')+'</summary><div id="ucSourceList"></div>'+
+        hint(tr('增益按单位复数 RMS、实虚部等方差且独立计算。方差使用当前协方差矩阵中各输入的 2 × 2 块。跨输入相关性单列在上方交叉项。',
+          'Gain assumes unit complex RMS and independent equal-variance I/Q. Variance uses each 2 × 2 input block. The cross term above accounts for correlations between inputs.'))+'</details>' : '')+
+      '<details class="ucMatrixPanel" id="ucCorrelation"><summary>'+
       tr('查看输出相关矩阵','Output correlation matrix')+'</summary>'+
       '<div id="ucMap" class="table"></div><output id="ucReadout"></output></details>'+
       '<div class="row">'+button('ucJson',tr('单点报告 JSON','Point JSON'))+
       button('ucCsv',tr('全扫频线性结果 CSV','Sweep CSV'))+'</div></div>'+
       '<details class="ucNotes"><summary>'+tr('输入约定与适用范围','Assumptions and limits')+'</summary>'+
-      hint(tr('RMS 是复数误差的均方根，实部与虚部标准差均为 RMS / √2。ρ 表示相关系数。相同 S 参数按网络间相关系数耦合，其余通道独立。载入完整协方差可自行定义相关性。用 0 次抽样仅做线性计算。',
+      hint(calibrated ? tr('每组 RMS 施加到组内每一个复数读数，实虚部标准差均为 RMS / √2。默认输入互相独立，完整矩阵可指定相关性。输入顺序为被测件、各拟合标准读数、各拟合标准定义。编号与校准表一致。',
+        'Group RMS applies to each complex reading. Real and imaginary standard deviations are RMS / √2. Inputs are independent unless you load a full matrix. Order is DUT, fitted readings, then definitions, numbered by table row.') :
+        tr('RMS 是复数误差的均方根，实部与虚部标准差均为 RMS / √2。ρ 表示相关系数。相同 S 参数按网络间相关系数耦合，其余通道独立。载入完整协方差可自行定义相关性。用 0 次抽样仅做线性计算。',
         'RMS is the complex error RMS. Real and imaginary standard deviations equal RMS / √2. Matching terms share the network correlation. Other terms are independent unless you load a full covariance. Set trials to 0 for linear analysis.'))+
       hint(tr('图中显示相对标称值的复数偏差。抽样区间为 2.5% 和 97.5% 分位数。覆盖率统计有效样本落入线性椭圆的比例，括号内为 Wilson 区间。幅值太小时停用相位与线性 dB 区间。重复扫频按频点估计协方差，其他模式在各点使用同一协方差。',
         'The plot uses complex offsets from nominal. Sample intervals span quantiles 2.5% to 97.5%. Coverage counts valid draws inside the linear ellipse, with a Wilson interval. Low signal hides phase and linear dB intervals. Repeats provide per-frequency covariance. Other modes apply one matrix across the sweep.'))+
@@ -2658,7 +3032,7 @@ function uncertaintyLab(input,initial,ui) {
     write('ucError',error.message)
   }
   function config() {
-    const spec = custom ? {...custom} : {leftRms:0,rightRms:0,networkCorrelation:0}
+    const spec = custom ? {...custom} : calibrated ? {} : {leftRms:0,rightRms:0,networkCorrelation:0}
     if (!custom) for (const [,key] of baseParams) spec[key] = val(key)
     return {...spec,trials:val('ucTrials'),seed:val('ucSeed')}
   }
@@ -2687,8 +3061,8 @@ function uncertaintyLab(input,initial,ui) {
   }
   function budget(term) {
     const names = {measured:tr('测量','Receiver'),left:tr('左夹具','Left'),right:tr('右夹具','Right'),
-      cross:tr('交叉项','Cross term')}
-    const rows = Object.entries(term.variance).filter(([key])=>paired || key !== 'cross')
+      standard:tr('标准读数','Standards'),definition:tr('标准定义','Definitions'),cross:tr('交叉项','Cross term')}
+    const rows = Object.entries(term.variance).filter(([key])=>paired || calibrated || key !== 'cross')
     const top = Math.max(...rows.map(([,v]) => Math.abs(v))) || 1
     return rows.map(([key,v]) => '<div class="ucSource"><span>'+names[key]+'</span><div>'+
       '<b class="'+(v<0?'subtract':'')+'" style="width:'+100*Math.abs(v)/top+'%"></b></div>'+
@@ -2730,12 +3104,12 @@ function uncertaintyLab(input,initial,ui) {
     write('ucRank',tr('输入秩 ','Input rank ')+model.rank+' / '+input.basis.length)
     write('ucAt',frequency(linear.frequencyHz,7))
     if (empirical) {
-      const {receiverRms,leftRms,rightRms} = extra.spec
-      $('ucAdditional').querySelector('summary').textContent = receiverRms || leftRms || rightRms ?
+      const {receiverRms,leftRms,rightRms,standardRms,definitionRms} = extra.spec
+      $('ucAdditional').querySelector('summary').textContent = receiverRms || leftRms || rightRms || standardRms || definitionRms ?
         tr('已叠加附加误差 · 查看参数','Additional errors active · inspect inputs') :
         tr('附加误差 · 全为零','Additional errors · all zero')
     }
-    write('ucNominal',(paired ? tr('去嵌后标称值','Nominal DUT') : tr('标称值','Nominal'))+' · '+
+    write('ucNominal',(paired ? tr('去嵌后标称值','Nominal DUT') : calibrated ? tr('校准后标称值','Calibrated DUT') : tr('标称值','Nominal'))+' · '+
       term.channel+' '+number(term.levelDb)+' dB · '+number(term.phaseDeg)+'°')
     const row = (name,a,b) => '<div><span>'+name+'</span><strong>'+a+'</strong><strong>'+b+'</strong></div>'
     html('ucNumbers','<div class="ucCompare">'+
@@ -2754,6 +3128,13 @@ function uncertaintyLab(input,initial,ui) {
       notes.push(tr('两种 RMS 相差超过 5%，请增加样本并检查非线性。','RMS differs by over 5%. Increase trials and check nonlinearity.'))
     write('ucWarnings',notes.join(' '))
     html('ucBudget',budget(term))
+    if (calibrated) {
+      const labels = [tr('输入','Input'),tr('文件','File'),tr('误差增益','Gain'),tr('方差','Variance')]
+      html('ucSourceList',ui.asTable(labels,term.sourceBudget.map(row=>
+        [row.name,'',number(row.gain,5),number(row.variance,5)])))
+      const body = $('ucSourceList').querySelector('tbody')
+      input.sources.forEach((s,i)=>{ body.rows[i].cells[1].textContent = s.net.name })
+    }
     const report = reportAtMarker()
     if ($('ucCorrelation').open) correlationGrid(report)
     save(report)
@@ -3084,6 +3465,300 @@ function repeatLab(group,initial,ui) {
   return {mark,dispose:stop}
 }
 
+// web/kit
+
+function kitLab(raw,initial,prefs,ui) {
+  const {tr,$,write,html,hint,button,choose,asTable,save,download,setMarker,apply,readLocal,example,open} = ui
+  let disposed = false, generation = 0, marker = initial, plot, solution, corrected, current
+  const stop = () => { disposed = true; generation++ }
+  const num = (x,d=5) => x == null ? '—' : compact(x,d)
+  const peak = row => button('kitJump'+row.row,frequency(row.correctedError.worstHz,8))
+  const blank = () => ({role:'fit',measured:null,definition:null})
+  const header = '<div class="ucTop"><div><h3>'+tr('单端口标准件校准','One-port standards')+'</h3>'+
+    hint(tr('给出标准件的仪器读数和已知响应。独立核查件不参与拟合。','Pair each reading with its definition. Check standards stay out of the fit.'))+
+    '</div><div class="row">'+button('kitExample',tr('仿真示例','Try example'))+
+    button('kitOpen',tr('打开被测件','Open DUT'))+'</div></div>'
+  if (raw.ports!==1) {
+    html('work',header+'<div class="kitEmpty">'+tr('打开未校准的单端口文件，或载入含寄生参数的仿真实验。',
+      'Open a raw one-port sweep or try the model with parasitic standards.')+'</div>')
+    $('kitExample').onclick = example
+    $('kitOpen').onclick = open
+    return {dispose:stop}
+  }
+  const modeLabels = [['ideal',tr('理想三件','Ideal three')],['defined',tr('建模三件','Defined three')],
+    ['multi',tr('建模四件','Defined four')]]
+  const blankRows = () => [blank(),blank(),blank()]
+  if (!prefs.rows) prefs.rows = prefs.mode ? kitDemo(prefs.mode).rows : blankRows()
+  html('work',header+
+    '<div class="kitStrip"><div id="kitModes" class="seg">'+modeLabels.map(([id,label])=>button('kit_'+id,label)).join('')+'</div>'+
+    '<div class="row">'+button('kitImport',tr('导入校准组','Load kit'))+
+    '<input type="file" id="kitFile" accept=".json" hidden>'+button('kitEdit',tr('编辑配对','Edit pairs'))+
+    button('kitRun',tr('计算校准','Solve'),true)+button('kitCancel',tr('取消','Cancel'))+'</div></div>'+
+    '<div id="kitEditor" hidden><div id="kitPairs"></div><div class="row">'+
+    button('kitAdd',tr('添加一组','Add pair'))+button('kitReset',tr('清空配对','Clear pairs'))+'</div>'+
+    hint(tr('每行选择两份同网格的一端口文件。3–8 组拟合，另可加 1–4 组核查。标准件定义指该件在目标参考面上的复数 S11。',
+      'Select two aligned one-port files per row. Use 3–8 fitted pairs and up to 4 check pairs. Definitions are complex S11 at the target reference plane.'))+'</div>'+
+    '<div role="status" class="hint" id="kitStatus"></div><p class="bad" role="alert" id="kitError"></p>'+
+    '<div id="kitResults" hidden><div class="kitSplit"><section class="kitGraph">'+
+    '<div class="bar">'+choose(tr('诊断图','Diagnostics'),'kitView',[
+      ['error',tr('校正误差','Corrected error')],['terms',tr('三项误差系数','Error terms')],['condition',tr('条件数','Condition number')]])+
+    '<strong id="kitAt"></strong></div><div class="canvas"><canvas id="kitPlot" aria-label="标准件诊断 / Standard diagnostics"></canvas></div>'+
+    '<div id="kitLegend"></div></section><section id="kitSummary"></section></div>'+
+    '<div class="row">'+button('kitApply',tr('应用到被测件','Apply to DUT'),true)+
+    button('kitPropagate',tr('校准并分析不确定度','Apply and propagate'))+
+    button('kitDut',tr('校正后 S1P','Corrected S1P'))+button('kitSave',tr('校准组 JSON','Save kit'))+
+    button('kitReport',tr('报告 JSON','Report JSON'))+button('kitCsv',tr('逐点 CSV','Sweep CSV'))+'</div>'+
+    '<details id="kitDetails" class="ucMatrixPanel"><summary>'+tr('标准件核查与逐件留一','Standards and leave-one-out diagnostics')+
+    '</summary><div id="kitTable"></div><div id="kitNotes" class="hint"></div></details></div>')
+  $('kitExample').onclick = example
+  $('kitOpen').onclick = open
+  function busy(value) {
+    $('kitRun').disabled = value
+    $('kitCancel').hidden = !value
+    $('kitImport').disabled = value
+  }
+  function invalidate() {
+    generation++
+    prefs.solved = false
+    plot = solution = current = corrected = null
+    save(null)
+    $('kitResults').hidden = true
+    for (const b of $('kitResults').querySelectorAll('button')) b.disabled = true
+    write('kitError','')
+    write('kitStatus','')
+    busy(false)
+  }
+  function fail(err) {
+    invalidate()
+    write('kitError',err.message)
+  }
+  function refreshModes() {
+    $('kitModes').hidden = !prefs.demo
+    for (const [key] of modeLabels) $('kit_'+key).setAttribute('aria-pressed',String(key===prefs.mode))
+  }
+  function dirty() {
+    invalidate()
+    prefs.mode = null
+    refreshModes()
+  }
+  function editRows() {
+    const roles = [['fit',tr('拟合','Fit')],['check',tr('仅核查','Check only')]]
+    html('kitPairs',prefs.rows.map((row,i)=>'<div class="kitPair"><span>'+(i+1)+'</span>'+
+      choose(tr('用途','Role'),'kitRole'+i,roles)+['measured','definition'].map((key,j)=>
+        '<div class="kitPick"><label for="kitPick'+i+'_'+j+'">'+(j ? tr('已知定义','Definition') : tr('仪器读数','Reading'))+
+        '</label><button id="kitPick'+i+'_'+j+'"></button><input id="kitUpload'+i+'_'+j+'" hidden type="file" accept=".s1p,.ts"></div>').join('')+
+      button('kitRemove'+i,tr('移除','Remove'))+'</div>').join(''))
+    prefs.rows.forEach((row,i)=>{
+      const role = $('kitRole'+i)
+      role.value = row.role
+      role.onchange = () => { dirty(); row.role = role.value }
+      $('kitRemove'+i).onclick = () => { dirty(); prefs.rows.splice(i,1); editRows() }
+      for (const [j,key] of ['measured','definition'].entries()) {
+        const pick = $('kitPick'+i+'_'+j), upload = $('kitUpload'+i+'_'+j)
+        pick.textContent = row[key]?.name ?? tr('选择文件','Choose file')
+        pick.title = pick.textContent
+        pick.onclick = () => upload.click()
+        upload.onchange = async () => {
+          const file = upload.files[0]
+          upload.value = ''
+          if (!file) return
+          dirty()
+          row[key] = null
+          const token = generation
+          pick.textContent = tr('读取中','Loading')
+          setEditorBusy(true)
+          try {
+            const net = await readLocal(file)
+            if (disposed || token!==generation) return
+            check(net.ports===1 && net.points.length<=kitLimit/3,'Expected a single-port sweep with up to 40000 points')
+            check(net.z0===raw.z0 && net.points.length===raw.points.length &&
+              net.points.every((p,k)=>p.f===raw.points[k].f),'Match DUT reference and frequency grid')
+            row[key] = net
+          } catch (e) { if (!disposed && token===generation) write('kitError',e.message) }
+          finally {
+            if (!disposed && token===generation) {
+              setEditorBusy(false)
+              pick.textContent = row[key]?.name ?? tr('选择文件','Choose file')
+              pick.title = pick.textContent
+            }
+          }
+        }
+      }
+    })
+    $('kitAdd').disabled = prefs.rows.length>=12
+  }
+  function setEditorBusy(value) {
+    for (const e of document.querySelectorAll('#kitEditor button,#kitEditor select,#kitModes button,#kitImport,#kitRun,#kitEdit')) e.disabled = value
+    if (!value) $('kitAdd').disabled = prefs.rows.length>=12
+  }
+  function editor(show) {
+    $('kitEditor').hidden = !show
+    $('kitEdit').setAttribute('aria-expanded',String(show))
+    if (show) editRows()
+  }
+  $('kitEdit').onclick = () => editor($('kitEditor').hidden)
+  $('kitAdd').onclick = () => { dirty(); prefs.rows.push(blank()); editRows() }
+  $('kitReset').onclick = () => { dirty(); prefs.rows = blankRows(); editRows() }
+
+  const chartSeries = () => {
+    const {samples,standards} = solution.report
+    const mode = $('kitView').value
+    if (mode==='terms') return [
+      [tr('方向性','Directivity'),s=>Math.max(-160,db(s.directivity)),ink[2]],
+      [tr('源匹配','Source match'),s=>Math.max(-160,db(s.sourceMatch)),ink[1]],
+      [tr('反射跟踪','Tracking'),s=>Math.max(-160,db(s.reflectionTracking)),ink[0]]]
+    if (mode==='condition') return [['κF',s=>s.conditionF,ink[2]]]
+    const maxError = role => s=>Math.max(...standards.map((r,j)=>r.role===role ? s.errors[j] : 0))
+    const curves = [[tr('拟合件','Fit'),maxError('fit'),ink[0]]]
+    if (solution.report.checkCount) curves.push([tr('核查件','Check'),maxError('check'),ink[1]])
+    return curves
+  }
+  let series, multiplier
+  function resize() {
+    const canvas = $('kitPlot')
+    if (disposed || !solution || !canvas.clientWidth || !canvas.clientHeight) return
+    const {samples,firstHz,lastHz} = solution.report
+    const [factor,unit] = freqUnit(lastHz)
+    const xs = samples.map(s=>s.frequencyHz/factor)
+    const mode = $('kitView').value
+    let low = 0, high = 0
+    series = chartSeries().map(([name,fn,color])=>{
+      const ys = samples.map(s=>{
+        const y = fn(s)
+        low = Math.min(low,y)
+        high = Math.max(high,y)
+        return y
+      })
+      return {name,color,xs,ys}
+    })
+    multiplier = mode==='error' && high<.02 ? 1000 : 1
+    const yUnit = mode==='terms' ? 'dB' : mode==='condition' ? 'κF' : multiplier===1 ? '|ΔΓ|' : '10⁻³'
+    const paint = series.map(row=>({...row,ys:row.ys.map(y=>multiplier*y)}))
+    plot = frame(canvas,{x0:firstHz/factor,x1:lastHz/factor,low:low*multiplier,
+      high:Math.max(1e-6,high*multiplier*1.06),unit,yUnit},paint,{index:marker})
+    canvas.onclick = e=>setMarker(nearest(raw,plot.invert(e.clientX-canvas.getBoundingClientRect().left)*factor))
+    mark(marker)
+  }
+  function mark(i) {
+    marker = i
+    if (!solution || disposed) return
+    const {samples,worstCheck,worstCondition,standards,fitCount} = solution.report
+    const row = samples[i]
+    write('kitAt',frequency(row.frequencyHz,8))
+    if (plot) {
+      plot.mark(i)
+      html('kitLegend',series.map(s=>'<span><i style="background:'+s.color+'"></i>'+s.name+' <b>'+
+        num(s.ys[i],4)+'</b></span>').join(''))
+    }
+    const stat = (a,b)=>'<div class="kitStat"><span>'+a+'</span><b>'+b+'</b></div>'
+    const label = worstCheck ? tr('核查件最大 |ΔΓ|','Peak check |ΔΓ|') : tr('最差条件数 κF','Peak condition κF')
+    const worst = worstCheck ?? worstCondition
+    const checkRows = standards.filter(r=>r.role==='check')
+    const rms = checkRows.length ? Math.sqrt(checkRows.reduce((s,r)=>s+r.correctedError.rms**2,0)/checkRows.length) : null
+    const note = !worstCheck ? tr('未提供独立核查件，无法评估拟合之外的误差。','No independent check standard supplied.') :
+      fitCount===3 ? tr('三件能精确拟合。请用独立核查件判断误差。','Three standards fit exactly. Inspect the independent check.') :
+      tr('橙线为核查件最大误差，绿线为拟合件最大误差。','Error view shows the largest error per group.')
+    html('kitSummary','<div class="label">'+label+'</div><strong class="kitBig">'+num(worst.value)+'</strong>'+
+      '<button id="kitWorst">'+frequency(worst.frequencyHz,8)+' ↗</button>'+
+      stat(tr('核查 RMS · 全带','Check RMS · sweep'),num(rms))+
+      stat(tr('条件数 κF · 频标','Condition κF · marker'),num(row.conditionF))+
+      stat(tr('方程残差 RMS · 频标','Fit residual RMS · marker'),num(row.fitResidualRms,4))+
+      stat(tr('校正后 S11 · 频标','Corrected S11 · marker'),num(Math.max(-300,db(corrected.points[i].s[0])),5)+' dB')+
+      hint(note))
+    $('kitWorst').onclick = () => setMarker(nearest(raw,worst.frequencyHz))
+  }
+  function details() {
+    const {standards} = solution.report
+    const labels = [tr('仪器读数','Reading'),tr('已知定义','Definition'),tr('用途','Role'),'RMS |ΔΓ|',
+      tr('最大 |ΔΓ|','Peak |ΔΓ|'),tr('最差频点','Worst point'),tr('留一 RMS','Held-out RMS')]
+    html('kitTable',asTable(labels,standards.map(r=>['','',r.role==='fit'?tr('拟合','Fit'):tr('核查','Check'),
+      num(r.correctedError.rms),num(r.correctedError.peak),peak(r),num(r.leaveOneOut?.rms)])))
+    const body = $('kitTable').querySelector('tbody')
+    standards.forEach((row,i)=>{
+      body.rows[i].cells[0].textContent = row.measuredName
+      body.rows[i].cells[1].textContent = row.definitionName
+      $('kitJump'+row.row).onclick = () => setMarker(nearest(raw,row.correctedError.worstHz))
+    })
+    const failures = standards.filter(r=>r.leaveOneOutFailure).map(r=>'#'+r.row+' · '+
+      frequency(r.leaveOneOutFailure.frequencyHz,9)+' · '+r.leaveOneOutFailure.reason)
+    write('kitNotes',tr('至少四个拟合件才做留一。每次用其余拟合件重算，并预测留出的那件。导出的校准组包含所有标准件原始数据，复用前请确认仪器与连接状态一致。',
+      'With four or more fitted standards, omit each in turn and predict it. Saved kits include all standard data. Verify instrument and connection state before reuse.')+' '+failures.join(' / '))
+  }
+  async function run() {
+    invalidate()
+    const token = generation
+    try {
+      check(prefs.rows.every(r=>r.measured && r.definition),tr('请补齐每行的读数和定义。','Complete both files in each row.'))
+      const data = packKit(prefs.rows)
+      const stream = fitKitSteps(data)
+      busy(true)
+      let step = stream.next()
+      while (!step.done) {
+        write('kitStatus',step.value+' / '+data.frequenciesHz.length)
+        await new Promise(resolve=>setTimeout(resolve,0))
+        if (disposed || token!==generation) return
+        step = stream.next()
+      }
+      const result = step.value
+      corrected = applyKit(raw,result)
+      solution = result
+      current = data
+      prefs.solved = true
+      save(result.report)
+      busy(false)
+      $('kitResults').hidden = false
+      for (const b of $('kitResults').querySelectorAll('button')) b.disabled = false
+      const {fitCount,checkCount,points} = result.report
+      write('kitStatus',fitCount+tr(' 件拟合',' fit')+'  ·  '+checkCount+tr(' 件独立核查',' check')+
+        '  ·  '+points+tr(' 个频点',' points')+'  ·  '+tr('复数 QR','Complex QR'))
+      details()
+      resize()
+    } catch (e) { if (!disposed && token===generation) fail(e) }
+  }
+  for (const [mode] of modeLabels) $('kit_'+mode).onclick = () => {
+    prefs.mode = mode
+    prefs.rows = kitDemo(mode).rows
+    refreshModes()
+    editor(false)
+    run()
+  }
+  $('kitImport').onclick = () => $('kitFile').click()
+  $('kitFile').onchange = async () => {
+    const file = $('kitFile').files[0]
+    $('kitFile').value = ''
+    if (!file) return
+    dirty()
+    const token = generation
+    prefs.rows = blankRows()
+    editor(false)
+    setEditorBusy(true)
+    try {
+      check(file.size<=fileLimit,'Calibration JSON exceeds 24 MiB')
+      const data = JSON.parse((await file.text()).replace(/^\uFEFF/,''))
+      if (disposed || token!==generation) return
+      prefs.rows = unpackKit(data)
+      setEditorBusy(false)
+      run()
+    } catch (err) {
+      if (!disposed && token===generation) { setEditorBusy(false); fail(err); editor(true) }
+    }
+  }
+  $('kitView').onchange = resize
+  $('kitRun').onclick = run
+  $('kitCancel').onclick = () => { invalidate(); write('kitStatus',tr('已取消','Cancelled')) }
+  $('kitApply').onclick = () => apply(corrected,solution,false)
+  $('kitPropagate').onclick = () => apply(corrected,solution,true)
+  $('kitSave').onclick = () => download('wavebench-kit.json',JSON.stringify(current),'application/json')
+  $('kitCsv').onclick = () => download('wavebench-kit.csv',kitCsv(solution.report),'text/csv')
+  $('kitReport').onclick = () => download('wavebench-kit-report.json',JSON.stringify(solution.report,null,2),'application/json')
+  $('kitDut').onclick = () => download('wavebench-corrected.s1p',touchstone(corrected),'text/plain')
+  refreshModes()
+  editor(!prefs.solved)
+  busy(false)
+  if (prefs.solved) run()
+  return {dispose:stop,mark,resize}
+}
+
 // web/app
 
 const $ = id => document.getElementById(id)
@@ -3135,6 +3810,7 @@ const demos = {
   coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
   repeat:['重复扫频 · 12 次','Twelve repeated sweeps',repeatDemo,'repeat'],
+  kit:['非理想标准件','Nonideal standards',()=>kitDemo().raw,'kit'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
@@ -3144,6 +3820,8 @@ const uncertaintyContexts = new WeakMap()
 const uncertaintyPrefs = new WeakMap()
 const repeatGroups = new WeakMap()
 const repeatPreferences = new WeakMap()
+const kitPreferences = new WeakMap()
+let kitView
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -3303,6 +3981,7 @@ function setMarker(index) {
   draw(true)
   uncertaintyView?.mark(index)
   repeatView?.mark(index)
+  kitView?.mark?.(index)
 }
 
 function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
@@ -3707,14 +4386,46 @@ function uncertaintyTab() {
   const input = uncertaintyContexts.get(net)
   const group = repeatGroups.get(input.sources[0].net)
   uncertaintyView = uncertaintyLab(input,state.index,{
-    tr,$,field,choose,button,hint,html,write,download,setMarker,
+    tr,$,field,choose,button,hint,html,write,download,setMarker,asTable,
     empirical:group ? i => repeatPoint(group,i) : null,
     preferences:uncertaintyPrefs.get(net),save:report => { state.lastReport = report }
   })
 }
 
+function kitTab() {
+  const raw = state.net
+  const demo = state.demo==='kit'
+  if (!kitPreferences.has(raw)) kitPreferences.set(raw,{demo,mode:demo?'multi':null,solved:demo})
+  kitView = kitLab(raw,state.index,kitPreferences.get(raw),{
+    tr,$,write,html,hint,button,choose,asTable,download,readLocal,setMarker,
+    save:report=>{ state.lastReport=report },example:()=>example('kit'),
+    open:()=>{
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.s1p,.ts'
+      input.onchange = protect(async()=>{
+        const id = ++ticket
+        const net = await readLocal(input.files[0])
+        if (ticket!==id) return
+        check(net.ports===1,'Choose a single-port DUT')
+        show(net,{tab:'kit'})
+      },true)
+      input.click()
+    },
+    apply:(net,solution,propagate)=>{
+      const {standards,fitCount,worstCondition,worstCheck} = solution.report
+      const input = kitInput(raw,solution)
+      processed(net,tr('标准件校准结果','Calibrated DUT'),{op:'kit',standards,fitCount,worstCondition,worstCheck})
+      uncertaintyContexts.set(state.net,input)
+      if (propagate) { state.tab='uncertainty'; renderTab() }
+    }
+  })
+}
+
 function renderTab() {
   ticket++
+  kitView?.dispose()
+  kitView = null
   repeatView?.dispose()
   repeatView = null
   uncertaintyView?.dispose()
@@ -3723,7 +4434,7 @@ function renderTab() {
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,kit:kitTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {
@@ -3734,10 +4445,12 @@ function guide() {
   modal('<h2>WaveBench · 014</h2>'+tr(
     '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
     '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>标准件校准</h3><p>在「非理想标准件」对比三种定义组合，检查橙线。载入自己的数据时，每行分别选择仪器读数和已知定义，保留独立核查件。选择「校准并分析不确定度」查看每个输入的误差增益。</p>'+
     '<h3>测量重复性</h3><p>在「重复扫频」同时载入 3–64 份同网格数据。先检查均值和逐条留一结果，再查看均值误差椭圆。对均值移除夹具后，重复性协方差会随频率传递到器件端。附加误差默认是零。</p>'+
     '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
     '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
     '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>One-port standards</h3><p>In Nonideal standards, compare three setups using the orange check trace. Pair your own readings with known definitions and hold out a separate check. Apply and propagate shows the gain for each input.</p>'+
     '<h3>Repeatability</h3><p>Load 3–64 aligned files in Repeated sweeps. Inspect the leave-one-out results and the mean ellipse. De-embedding the mean carries its pointwise covariance to the DUT. Additional errors default to zero.</p>'+
     '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
 }
@@ -3758,7 +4471,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.2',name:title(),origin:state.origin,
+    click('json',() => download('wavebench.json',JSON.stringify({version:'1.3',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -3815,7 +4528,7 @@ window.addEventListener('drop',protect(async e => {
   check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
   await loadLocal(e.dataTransfer.files[0])
 },true))
-const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize() })
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize(); kitView?.resize?.() })
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
@@ -3826,7 +4539,7 @@ if (firstDemo === 'uncertainty') {
   $('work').scrollIntoView({block:'start'})
 } else {
   example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-  if (firstDemo === 'cable' || firstDemo === 'repeat') $('work').scrollIntoView({block:'center'})
+  if (firstDemo === 'cable' || firstDemo === 'repeat' || firstDemo === 'kit') $('work').scrollIntoView({block:'center'})
 }
 </script>
 </body></html>

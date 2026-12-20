@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("edge", type=Path, help="Absolute path to Microsoft Edge executable")
 parser.add_argument("--screens", type=Path)
 parser.add_argument("--offline", type=Path, help="Extracted offline release folder")
+parser.add_argument("--public-case", type=Path, help="Local replay from standards.py --export-public")
 args = parser.parse_args()
 binary = args.edge.resolve(strict=True)
 if binary.name not in ("msedge.exe", "msedge", "Microsoft Edge", "microsoft-edge"):
@@ -67,6 +68,164 @@ def smoke(browser):
           return b && !b.disabled && document.getElementById('ucStatus').textContent.includes('/')
         }""")
 
+    def standards():
+        choose("kit")
+        at("#kitWorst").wait_for()
+        assert "4 件拟合" in text("kitStatus") and "1 件独立核查" in text("kitStatus")
+        assert "0.00052658" in text("kitSummary")
+        page.evaluate("""() => {
+            document.getElementById('kitRun').click()
+            document.getElementById('kitCancel').click()
+        }""")
+        page.wait_for_timeout(150)
+        assert "已取消" in text("kitStatus") and at("#kitResults").is_hidden()
+        assert at("#kitApply").is_disabled() and at("#kitReport").is_disabled()
+        click("kitRun")
+        at("#kitWorst").wait_for()
+        assert at("#kitPlot").evaluate("c=>c.width>200 && c.height>100 && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)")
+        if args.screens:
+            at(".lab").screenshot(path=args.screens / "standards.png")
+        click("kitWorst")
+        assert float(value("freq")) == 2306
+        at("#kitDetails summary").click()
+        assert "verify-measured.s1p" in text("kitTable")
+        if args.screens:
+            at("#kitDetails").screenshot(path=args.screens / "standards-table.png")
+        at("#kitDetails summary").click()
+        at("#kitPlot").click(position={"x":135,"y":90})
+        assert float(value("freq")) < 2306
+        for mode, key in [("terms","方向性"),("condition","κF"),("error","核查件")]:
+            at("#kitView").select_option(mode)
+            assert key in text("kitLegend")
+        report = json.loads(download("kitReport"))
+        assert report["standards"][0]["leaveOneOut"]["rms"] > 0
+        assert report["standards"][4]["role"] == "check"
+        assert len(download("kitCsv").splitlines())==502
+        assert len(download("kitDut").splitlines())==503
+        kit = json.loads(download("kitSave"))
+        assert kit["format"]=="wavebench.one-port.v1"
+        click("kit_ideal")
+        at("#kitWorst").wait_for()
+        assert "0.19219" in text("kitSummary")
+        click("kit_defined")
+        at("#kitWorst").wait_for()
+        assert "0.00074075" in text("kitSummary")
+        click("kit_multi")
+        at("#kitWorst").wait_for()
+        click("kitApply")
+        assert "校准结果" in text("name")
+        assert "┄" in text("traces")
+        click("undo")
+        at("#kitWorst").wait_for()
+        click("kitEdit")
+        at("#kitRole4").select_option("fit")
+        assert at("#kitResults").is_hidden() and at("#kitApply").is_disabled()
+        click("kitRun")
+        at("#kitWorst").wait_for()
+        assert "未提供独立核查件" in text("kitSummary")
+        at("#kitRole4").select_option("check")
+        click("kitRemove3")
+        click("kitAdd")
+        click("kitRun")
+        assert "补齐" in text("kitError")
+        send("kitUpload4_0","kit/delay-measured.s1p")
+        send("kitUpload4_1","kit/delay-defined.s1p")
+        click("kitRun")
+        at("#kitWorst").wait_for()
+        assert "0.00052658" in text("kitSummary")
+        at("#kitFile").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"Format":1}'})
+        at("#kitError").filter(has_text="Invalid calibration").wait_for()
+        assert at("#kitApply").is_disabled() and at("#kitReport").is_disabled()
+        kit["standards"][0]["measuredName"] = "<svg onload=alert(1)>"
+        at("#kitFile").set_input_files({"name":"local.json","mimeType":"application/json","buffer":json.dumps(kit).encode()})
+        at("#kitWorst").wait_for()
+        assert at("#kitTable svg").count()==0 and "onload" in at("#kitTable").text_content()
+        with page.expect_file_chooser() as dialog:
+            click("kitOpen")
+        dialog.value.set_files(folder / "examples" / "kit" / "dut-measured.s1p")
+        at("#name").filter(has_text="dut-measured.s1p").wait_for()
+        send("kitFile","kit/standards.json")
+        at("#kitWorst").wait_for()
+        click("kitPropagate")
+        wait_sim()
+        assert "18 / 18" in text("ucRank")
+        assert "校准后" in text("ucNominal") and "标准定义" in text("ucBudget")
+        at("#ucSources summary").click()
+        assert at("#ucSourceList tbody tr").count() == 9
+        assert "delay-defined.s1p" in text("ucSourceList") and "verify" not in text("ucSourceList")
+        if args.screens:
+            at("#ucSources").screenshot(path=args.screens / "standards-budget.png")
+        at("#ucSources summary").click()
+        if args.screens:
+            at(".lab").screenshot(path=args.screens / "standards-uncertainty.png")
+        combined = json.loads(download("ucJson"))
+        assert abs(combined["terms"][0]["rms"]-.0005991646617)<1e-11
+        assert combined["simulation"]["accepted"]==4096
+        assert len(combined["calibration"]["sources"]) == 9
+        matrix = download("ucMatrix")
+        at("#ucFile").set_input_files({"name":"matrix.json","mimeType":"application/json","buffer":matrix.encode()})
+        at("#ucCustom").wait_for()
+        wait_sim()
+        assert json.loads(download("ucJson"))["simulation"] == combined["simulation"]
+        assert len(download("ucCsv").splitlines()) == 502
+        click("ucPreset")
+        wait_sim()
+        fill("definitionRms",-1)
+        click("ucRun")
+        assert "RMS" in text("ucError") and at("#ucJson").is_disabled()
+        # Propagate the mean of three distinct one-port sweeps through the kit.
+        # Only the raw DUT reading has uncertainty until extra errors are set.
+        tab("repeat")
+        raw = (folder/"examples"/"kit"/"dut-measured.s1p").read_text(encoding="ascii")
+        repeats = []
+        for i,(dx,dy) in enumerate([(0,0),(.001,0),(0,.001)]):
+            rows = ["# Hz S RI R 50"]
+            for line in raw.splitlines()[2:]:
+                hz,re,im = line.split()
+                rows.append(f"{hz} {float(re)+dx} {float(im)+dy}")
+            repeats.append({"name":f"dut-{i}.s1p","mimeType":"text/plain","buffer":"\n".join(rows).encode()})
+        at("#repeatFiles").set_input_files(repeats)
+        at("#name").filter(has_text="Mean").wait_for()
+        tab("kit")
+        send("kitFile","kit/standards.json")
+        at("#kitWorst").wait_for()
+        click("kitPropagate")
+        wait_sim()
+        assert "3 份扫频" in text("ucCustom") and "2 / 18" in text("ucRank")
+        group = json.loads(download("ucJson"))
+        assert group["repeats"]["n"] == 3
+        assert group["terms"][0]["variance"]["standard"] == group["terms"][0]["variance"]["definition"] == 0
+        assert abs(group["covariance"][0][0]-1e-6/9)<1e-18
+        at("#ucAdditional summary").click()
+        fill("standardRms",.00035)
+        click("ucRun")
+        wait_sim()
+        assert "10 / 18" in text("ucRank")
+        if args.public_case:
+            choose("kit")
+            at("#kitWorst").wait_for()
+            with page.expect_file_chooser() as dialog:
+                click("kitOpen")
+            dialog.value.set_files(args.public_case / "public-load.s1p")
+            at("#name").filter(has_text="public-load.s1p").wait_for()
+            at("#kitFile").set_input_files(args.public_case / "public-kit.json")
+            at("#kitWorst").wait_for()
+            public = json.loads(download("kitReport"))
+            assert public["fitCount"] == 3 and public["points"] == 201
+            check = public["standards"][3]
+            assert check["role"] == "check" and check["correctedError"]["worstHz"] == 500000000000
+            assert abs(check["correctedError"]["rms"]-.0908866815374111) < 1e-12
+            click("kitWorst")
+            assert float(value("freq")) == 500000
+            at("#kitDetails summary").click()
+            layout()
+            if args.screens:
+                at(".lab").screenshot(path=args.screens / "standards-public.png")
+            print("Replayed scikit-rf load in Edge", check["correctedError"])
+        assert not errors, errors
+        choose("filter")
+
+    standards()
     def uncertainty():
         choose("fixture")
         tab("uncertainty")
@@ -456,9 +615,17 @@ def smoke(browser):
     for width in (320,390,768,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         page.wait_for_timeout(120)
-        for key in ("band","filter","cal","echo","match","extract","uncertainty","repeat"):
+        for key in ("band","filter","cal","kit","echo","match","extract","uncertainty","repeat"):
             tab(key)
             layout()
+        choose("kit")
+        at("#kitWorst").wait_for()
+        layout()
+        if width == 390 and args.screens:
+            at(".lab").screenshot(path=args.screens / "standards-mobile.png")
+        click("kitEdit")
+        at("#kitDetails summary").click()
+        layout()
         choose("cable")
         layout()
         assert at("#peak1").is_visible()
@@ -499,7 +666,7 @@ def smoke(browser):
     assert not errors, errors
     assert len(requests) == 1 and requests[0].startswith("file:"), requests
     page.close()
-    print("Edge UI passed: 5 widths, 8 tabs, 7 models, file import, OSL, fixtures, gating, noise gain, "
+    print("Edge UI passed: 5 widths, 9 tabs, 8 models, file import, OSL, nonideal standards, fixtures, gating, noise gain, "
           f"uncertainty, repeatability, {len(downloads)} downloads, no network")
 
 

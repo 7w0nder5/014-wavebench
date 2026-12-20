@@ -1,3 +1,4 @@
+import { kitDemo } from '../src/kit-demo.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { filter, cableDemo, fixtureDemo, loadDemo, oslDemo } from '../src/lab.mjs'
 import { touchstone } from '../src/touchstone.mjs'
@@ -27,3 +28,11 @@ for (const sweep of sweeps) {
   const raw = cascade(left,cascade(sweep,right))
   writeFileSync(new URL('../examples/repeat-raw/'+sweep.name,import.meta.url),touchstone(raw))
 }
+
+const kitFolder = new URL('../examples/kit/',import.meta.url)
+mkdirSync(kitFolder,{recursive:true})
+const calibration = kitDemo()
+for (const net of [calibration.raw,...calibration.rows.flatMap(r=>[r.measured,r.definition])]) {
+  writeFileSync(new URL(net.name,kitFolder),touchstone(net))
+}
+writeFileSync(new URL('standards.json',kitFolder),JSON.stringify(calibration.kit)+'\n')

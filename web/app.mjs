@@ -1,6 +1,9 @@
 import { abs, check, impedance } from '../src/complex.mjs'
 import { repeatDemo, repeatPoint } from '../src/repeat.mjs'
 import { repeatLab } from './repeat.mjs'
+import { kitDemo } from '../src/kit-demo.mjs'
+import { kitInput } from '../src/oneport.mjs'
+import { kitLab } from './kit.mjs'
 import { uncertaintyInput } from '../src/covariance.mjs'
 import { uncertaintyLab } from './uncertainty.mjs'
 import { fixtureNoise, noiseCsv } from '../src/noise.mjs'
@@ -63,6 +66,7 @@ const demos = {
   coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
   repeat:['重复扫频 · 12 次','Twelve repeated sweeps',repeatDemo,'repeat'],
+  kit:['非理想标准件','Nonideal standards',()=>kitDemo().raw,'kit'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
@@ -72,6 +76,8 @@ const uncertaintyContexts = new WeakMap()
 const uncertaintyPrefs = new WeakMap()
 const repeatGroups = new WeakMap()
 const repeatPreferences = new WeakMap()
+const kitPreferences = new WeakMap()
+let kitView
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -231,6 +237,7 @@ function setMarker(index) {
   draw(true)
   uncertaintyView?.mark(index)
   repeatView?.mark(index)
+  kitView?.mark?.(index)
 }
 
 function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
@@ -635,14 +642,46 @@ function uncertaintyTab() {
   const input = uncertaintyContexts.get(net)
   const group = repeatGroups.get(input.sources[0].net)
   uncertaintyView = uncertaintyLab(input,state.index,{
-    tr,$,field,choose,button,hint,html,write,download,setMarker,
+    tr,$,field,choose,button,hint,html,write,download,setMarker,asTable,
     empirical:group ? i => repeatPoint(group,i) : null,
     preferences:uncertaintyPrefs.get(net),save:report => { state.lastReport = report }
   })
 }
 
+function kitTab() {
+  const raw = state.net
+  const demo = state.demo==='kit'
+  if (!kitPreferences.has(raw)) kitPreferences.set(raw,{demo,mode:demo?'multi':null,solved:demo})
+  kitView = kitLab(raw,state.index,kitPreferences.get(raw),{
+    tr,$,write,html,hint,button,choose,asTable,download,readLocal,setMarker,
+    save:report=>{ state.lastReport=report },example:()=>example('kit'),
+    open:()=>{
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.s1p,.ts'
+      input.onchange = protect(async()=>{
+        const id = ++ticket
+        const net = await readLocal(input.files[0])
+        if (ticket!==id) return
+        check(net.ports===1,'Choose a single-port DUT')
+        show(net,{tab:'kit'})
+      },true)
+      input.click()
+    },
+    apply:(net,solution,propagate)=>{
+      const {standards,fitCount,worstCondition,worstCheck} = solution.report
+      const input = kitInput(raw,solution)
+      processed(net,tr('标准件校准结果','Calibrated DUT'),{op:'kit',standards,fitCount,worstCondition,worstCheck})
+      uncertaintyContexts.set(state.net,input)
+      if (propagate) { state.tab='uncertainty'; renderTab() }
+    }
+  })
+}
+
 function renderTab() {
   ticket++
+  kitView?.dispose()
+  kitView = null
   repeatView?.dispose()
   repeatView = null
   uncertaintyView?.dispose()
@@ -651,7 +690,7 @@ function renderTab() {
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,kit:kitTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {
@@ -662,10 +701,12 @@ function guide() {
   modal('<h2>WaveBench · 014</h2>'+tr(
     '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
     '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>标准件校准</h3><p>在「非理想标准件」对比三种定义组合，检查橙线。载入自己的数据时，每行分别选择仪器读数和已知定义，保留独立核查件。选择「校准并分析不确定度」查看每个输入的误差增益。</p>'+
     '<h3>测量重复性</h3><p>在「重复扫频」同时载入 3–64 份同网格数据。先检查均值和逐条留一结果，再查看均值误差椭圆。对均值移除夹具后，重复性协方差会随频率传递到器件端。附加误差默认是零。</p>'+
     '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
     '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
     '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>One-port standards</h3><p>In Nonideal standards, compare three setups using the orange check trace. Pair your own readings with known definitions and hold out a separate check. Apply and propagate shows the gain for each input.</p>'+
     '<h3>Repeatability</h3><p>Load 3–64 aligned files in Repeated sweeps. Inspect the leave-one-out results and the mean ellipse. De-embedding the mean carries its pointwise covariance to the DUT. Additional errors default to zero.</p>'+
     '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
 }
@@ -686,7 +727,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.2',name:title(),origin:state.origin,
+    click('json',() => download('wavebench.json',JSON.stringify({version:'1.3',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -743,7 +784,7 @@ window.addEventListener('drop',protect(async e => {
   check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
   await loadLocal(e.dataTransfer.files[0])
 },true))
-const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize() })
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize(); kitView?.resize?.() })
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
@@ -754,5 +795,5 @@ if (firstDemo === 'uncertainty') {
   $('work').scrollIntoView({block:'start'})
 } else {
   example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-  if (firstDemo === 'cable' || firstDemo === 'repeat') $('work').scrollIntoView({block:'center'})
+  if (firstDemo === 'cable' || firstDemo === 'repeat' || firstDemo === 'kit') $('work').scrollIntoView({block:'center'})
 }

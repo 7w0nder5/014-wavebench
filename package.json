@@ -1,7 +1,7 @@
 {
   "name": "wavebench-rf",
-  "version": "1.2.0",
-  "description": "Offline S-parameter analysis, fixture removal and matching",
+  "version": "1.3.0",
+  "description": "Offline S-parameter analysis, one-port calibration, de-embedding and measurement uncertainty",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },

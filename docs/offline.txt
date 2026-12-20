@@ -1,4 +1,4 @@
-WaveBench 1.2 · 射频网络实验台
+WaveBench 1.3 · 射频网络实验台
 
 解压后用 Microsoft Edge 打开 WaveBench.html。无需安装程序，也无需联网。
 界面右上角可切换中英文。所有内置数据均为仿真示例。
@@ -12,7 +12,16 @@ WaveBench 1.2 · 射频网络实验台
 5. 拖入自己的 .s1p、.s2p 或 .ts 文件。支持完整矩阵、相同实参考阻抗的 S 参数。
 6. 导出 JSON 前请检查其中的原始文件名。载入新文件将清空撤销历史。
 
-两个量测实验
+非理想标准件校准
+1. 载入「非理想标准件」，切换「理想三件」「建模三件」「建模四件」。
+   核查 RMS 依次约为 0.19219、0.000741、0.000527。点橙色峰值旁的频率跳转。
+2. 在「标准件校准」打开 examples/kit/dut-measured.s1p，再导入同目录的 standards.json。
+   也可逐行配对 measured 和 defined 文件，将 verify 设为「仅核查」。
+3. 点「校准并分析不确定度」，逐项查看增益与方差。默认各输入及实虚部独立。
+   examples/kit-uncertainty.json 给出示例参数。导出校准组会包含原始标准数据。
+   复用前确认参考面、频率、连接和仪器状态一致。
+
+不确定度与重复扫频
 1. 载入「带夹具的滤波器」，选择「不确定度」，等待 8,192 次计算完成。
    查看 2450 MHz 处去嵌后的 S21，比较绿色误差椭圆与非线性抽样。
    展开输出相关矩阵并点选单元格。输入误差为教学假设。
@@ -20,7 +29,7 @@ WaveBench 1.2 · 射频网络实验台
    展开最差位置与逐条留一检查。点「均值误差椭圆」检查当前频标的均值误差。
    导入 3–8 份扫频后，可选择「精确枚举」。重抽样通过比例不能代表良率。
 
-examples 目录中有 37 份扫频仿真文件与 4 份误差配置。
+examples 目录中有 48 份扫频仿真文件、5 份误差配置与 1 份校准组。
 filter.s2p 是独立的带通滤波器。fixture-raw.s2p 是带夹具的总网络，搭配
 fixture-left.s2p 和 fixture-right.s2p 使用，去嵌后与 filter.s2p 对照。
 osl-raw.s1p 是受误差影响的负载，搭配 osl-open.s1p、osl-short.s1p 和
@@ -36,6 +45,9 @@ uncertainty-direct.json 适用于直接测量，uncertainty-ri.json 是单端口
 WaveBench · Getting started
 
 Extract the ZIP and open WaveBench.html in Microsoft Edge. Select EN.
+Choose Nonideal standards. Compare the three settings using the independent check.
+Open examples/kit/dut-measured.s1p and load examples/kit/standards.json to replay the fit.
+Apply and propagate refits each draw. Saved kits include all raw standard data.
 Choose Filter with fixtures and click De-embed. At 2450 MHz, S21 changes
 from −2.63 dB to −1.07 dB. The dashed overlay retains the original.
 Choose Two cable echoes, select P2 and press Keep gate. Use Undo to restore both peaks.
@@ -49,3 +61,4 @@ The app works offline. The optional project and manual links are online.
 https://github.com/7w0nder5/014-wavebench
 https://github.com/7w0nder5/014-wavebench/blob/main/docs/lab.md
 https://github.com/7w0nder5/014-wavebench/blob/main/docs/metrology.md
+https://github.com/7w0nder5/014-wavebench/blob/main/docs/standards.md

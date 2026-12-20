@@ -30,6 +30,32 @@ ngspice 对照使用 50 Ω、2.45 GHz、600 MHz 带宽、Q_L = 90、Q_C = 250。
 
 另用 scikit-rf 的散射传输矩阵检验一阶噪声模型。对夹具示例的 2.45 GHz、2.9396 GHz 两点各抽样 65,536 次，四个复数测量项同时叠加独立零均值复高斯误差，输入 RMS 为 10⁻⁴，随机种子 1401。两个频点上，模拟与预测的四通道噪声增益最大相对差分别为 0.422% 和 0.117%。此处夹具固定，未覆盖系统校准误差。
 
+## 1.3 非理想标准件与独立核查
+
+[验证程序](../validation/standards.py) · [原始结果](../validation/standards.json) · [复现实验](standards.md)
+
+程序将相同的仪器读数和已知定义分别送入 WaveBench 的复数 QR 求解器和 scikit-rf 2.3.0 的 OnePort。公开数据取自固定版本的 `skrf/data/one_port.cal`，先核对资源摘要，再从读数和定义重新求解。四件逐一留出时，500–750 GHz 的 201 个采样点上核查 RMS 为 0.09089–0.25201。单独构建三件拟合与四件拟合中的对应留一结果一致。另做 24 组随机对照，标准数为 3 到 8，读数噪声 RMS 分别为 0、0.0001、0.001 和 0.01，每组 101 点。
+
+| 量 | 对照方法 | 最大绝对差 |
+| --- | --- | ---: |
+| 方向性、源匹配、反射跟踪 | scikit-rf 三个系数，取最大差 | 4.69 × 10⁻¹⁵ |
+| 校正后标准件复误差的模 | scikit-rf 逐频校正 | 6.22 × 10⁻¹⁵ |
+| 示例被测件复数 S11 | scikit-rf，四件拟合，501 点 | 3.06 × 10⁻¹⁵ |
+| κF | NumPy 奇异值 | 5.33 × 10⁻¹⁴ |
+| 2 × 18 雅可比 | 独立 SVD 解的中心差分，步长 10⁻⁵ | 1.20 × 10⁻¹⁰ |
+| 输出协方差 | 秩 13 的稠密输入协方差 | 4.81 × 10⁻¹⁷ |
+| 单项误差增益、方差 | 中心差分分块求范数与迹 | 4.22 × 10⁻¹¹、1.59 × 10⁻¹⁷ |
+
+使用 [四件拟合配置](../examples/kit-uncertainty.json) 中三个 RMS 值。独立脚本每个频点重新抽样 131,072 次，共 393,216 次。每次用 NumPy 伪逆重新求解。下表覆盖率指复数误差落入线性预测 95% 椭圆的比例。该对照检验给定模型下的一阶近似，不能用于评定实际仪器精度。
+
+| 频率 | 线性 RMS | 抽样 RMS | 覆盖率 |
+| --- | ---: | ---: | ---: |
+| 1.55 GHz | 0.00074161 | 0.00074186 | 94.969% |
+| 2.45 GHz | 0.00059916 | 0.00060007 | 95.026% |
+| 3.35 GHz | 0.00068236 | 0.00068236 | 94.942% |
+
+[容量回归](../validation/kit_scale.py) 在 Edge 159.0.4402.72 执行两组 120,000 标准点测试。每组先取消求解，再重算并逐行核对校正 S1P、诊断 CSV 和不确定度 CSV。无噪声被测件的最大复误差小于 5.65 × 10⁻¹⁶。3 件拟合 × 40,000 点耗时 2.456 秒，8 件拟合加 4 件核查 × 10,000 点耗时 2.684 秒。计时从点击重算到显示结果，不含首次读文件。两组输入分别有 14、34 个实分量。[本机记录](../validation/kit-scale.json)
+
 ## 1.2 测量不确定度和重复扫频
 
 [独立计算脚本](../validation/metrology.py) · [逐项结果](../validation/metrology.json) · [示例及命令](metrology.md)
@@ -91,6 +117,7 @@ python -m pip install -r validation/requirements.txt
 python validation/reference.py
 python validation/inductor.py
 python validation/metrology.py
+python validation/standards.py
 python validation/uncertainty_study.py --batches 2
 python validation/spice.py /path/to/ngspice
 ```
@@ -100,9 +127,10 @@ Windows 下给最后一个命令传入 ngspice 控制台程序的完整路径。
 ```powershell
 python validation/browser.py "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 python validation/large.py "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+python validation/kit_scale.py "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ```
 
-Edge 159.0.4402.72 回归覆盖 320、390、768、1,024、1,366 像素宽度及 1,440 像素初始视图。测试检查中英文切换、七种模型、八个实验、文件导入、校准和去嵌、选峰与门控、撤销、频标、重复均值去嵌、协方差导入与失效保护、精确枚举、21 次下载以及运行期间没有发出网络请求。
+Edge 159.0.4402.72 回归覆盖 320、390、768、1,024、1,366 像素宽度及 1,440 像素初始视图。测试检查中英文切换、八种模型、九个实验、文件导入、校准和去嵌、选峰与门控、撤销、频标、重复均值去嵌、协方差导入与失效保护、精确枚举、非理想标准件、取消求解与重复均值校准。默认测试共 30 次下载，运行期间无网络请求。按[公开数据回放](standards.md#公开数据回放)生成文件后，给浏览器测试追加 `--public-case public-case`，会额外下载并校验第 31 份报告。
 
 [1.2 大文件复测](../validation/large-v1.2.json) 对单、双端口各 100,001 个频点执行单点 8,192 次仿真、取消全扫频导出、重新导出并逐行检查实际下载的 CSV。单端口输入经过时间门，双端口输入经过左夹具去嵌。频率、行列数和非空数值均已检查。最终复测中两份文件导出耗时分别为 2.423 秒和 6.031 秒。计时包括生成和下载，不含 Python 读回检查。
 

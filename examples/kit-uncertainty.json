@@ -1,0 +1,7 @@
+{
+  "receiverRms": 0.00035,
+  "standardRms": 0.00035,
+  "definitionRms": 0.0005,
+  "trials": 4096,
+  "seed": 14
+}

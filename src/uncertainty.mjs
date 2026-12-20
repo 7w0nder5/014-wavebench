@@ -1,6 +1,7 @@
 import { abs, tau } from './complex.mjs'
 import { channels } from './measure.mjs'
 import { solveSample, linearUncertainty, covarianceCorrelation } from './covariance.mjs'
+import { CalibrationError, solveCalibrated } from './oneport.mjs'
 
 // A reproducible simulation stream. The two Box–Muller outputs are both used.
 export function unitStream(seed) {
@@ -64,7 +65,7 @@ export function *simulateUncertainty(model,linear,previewCount = 0) {
   let rejected = 0
   const reasons = new Map()
   for (let trial = 0; trial < trials; trial++) {
-    if (trial && trial%512 === 0) yield trial
+    if (trial && trial%(model.input.calibration ? 128 : 512) === 0) yield trial
     for (let i = 0; i < rank; i++) delta[i] = normal()
     const draw = values.map(([x,y],i) => {
       const a = factor[2*i], b = factor[2*i+1]
@@ -72,10 +73,10 @@ export function *simulateUncertainty(model,linear,previewCount = 0) {
       return [x,y]
     })
     let output
-    try { output = solveSample(draw,terms.length) }
+    try { output = model.input.calibration ? solveCalibrated(draw) : solveSample(draw,terms.length) }
     catch (err) {
-      if (!(err instanceof Error) || !['Fixture transmission below −100 dB','Unstable fixture inversion',
-        'Singular or ill-conditioned complex division','Output outside supported S range'].includes(err.message)) throw err
+      if (!(err instanceof CalibrationError) && (!(err instanceof Error) || !['Fixture transmission below −100 dB','Unstable fixture inversion',
+        'Singular or ill-conditioned complex division','Output outside supported S range'].includes(err.message))) throw err
       rejected++
       reasons.set(err.message,(reasons.get(err.message) || 0)+1)
       continue
@@ -114,6 +115,8 @@ export function uncertaintyReport(model,linear,simulation = null) {
   const {input,rank,covariance,discarded,spec} = model
   const {frequencyHz,values,jacobian,outputCovariance,terms} = linear
   return {method:'pointwise Gaussian RI',confidenceMass:.95,units:'linear-ri',frequencyHz,
+    ...(input.calibration ? {calibration:{method:'One-port complex QR',sources:input.sources.map(s=>
+      ({name:s.name,file:s.net.name}))}} : {}),
     ...(model.repeats ? {repeats:model.repeats,additionalConfig:model.additional} : {}),
     z0:input.sources[0].net.z0,basis:input.basis,outputBasis:terms.flatMap(t=>['re','im'].map(part=>'output.'+t.channel+'.'+part)),
     nominalInput:values.flat(),config:spec,covariance,rank,maxDiscardedCorrelation:discarded,

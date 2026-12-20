@@ -1,0 +1,25 @@
+{
+  "edge": "159.0.4402.72",
+  "runs": [
+    {
+      "points": 40000,
+      "fits": 3,
+      "checks": 0,
+      "kitBytes": 10461999,
+      "maxDutError": 5.646258437436548e-16,
+      "solveSeconds": 2.456,
+      "uncertaintyCsvSeconds": 3.045,
+      "inputDimension": 14
+    },
+    {
+      "points": 10000,
+      "fits": 8,
+      "checks": 4,
+      "kitBytes": 10072221,
+      "maxDutError": 4.997930709674e-16,
+      "solveSeconds": 2.684,
+      "uncertaintyCsvSeconds": 1.553,
+      "inputDimension": 34
+    }
+  ]
+}

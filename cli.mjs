@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, statSync } from 'node:fs'
+import { basename } from 'node:path'
+import { fitKit, applyKit, packKit, kitCsv, kitInput, kitLimit } from './src/oneport.mjs'
 import { check } from './src/complex.mjs'
 import { cascade, deembed, extend, renormalize } from './src/network.mjs'
 import { parseTouchstone, touchstone, fileLimit, numberToken } from './src/touchstone.mjs'
@@ -34,10 +36,15 @@ const help = [
   'node cli.mjs cascade LEFT RIGHT',
   'node cli.mjs deembed|noise RAW LEFT [RIGHT]',
   'node cli.mjs osl RAW OPEN SHORT LOAD',
+  'node cli.mjs kit-pack ROLE MEASURED DEFINITION ...   (3–8 fit rows, 0–4 check rows)',
+  'node cli.mjs kit-report|kit-csv KIT_JSON',
+  'node cli.mjs kit-apply RAW KIT_JSON',
+  'node cli.mjs kit-uncertainty RAW EXACT_HZ KIT_JSON CONFIG_JSON',
   'node cli.mjs match LOAD CENTER HALF_BAND_PERCENT Q TOLERANCE [RANK]',
   'node cli.mjs filter|filter-esr|spice|bom|schematic lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C',
   'node cli.mjs simulate lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C TOL TRIALS SEED START STOP MAX_LOSS_DB',
   'inspect/check/echo/simulate/noise/uncertainty/repeat/repeat-uncertainty/bootstrap/bootstrap-exact and match without RANK emit JSON.\nCSV commands, csv and trace emit CSV.',
+  'kit-pack, kit-report and kit-uncertainty emit JSON. kit-csv emits CSV.',
   'Network operations emit Touchstone RI to stdout. RANK starts at 1.',
   'Exit 0 success, 1 failed limits, 2 invalid input.'
 ].join('\n')
@@ -54,6 +61,12 @@ function readUncertainty(path) {
   return JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''))
 }
 
+function readKit(path) {
+  const info = statSync(path)
+  check(info.isFile() && info.size <= fileLimit,'Use a calibration JSON file up to 24 MiB')
+  return fitKit(JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,'')))
+}
+
 function run([op,...args]) {
   if (!op || op === '--help') return help
   const count = (min, max = min) => check(args.length >= min && args.length <= max,
@@ -61,6 +74,36 @@ function run([op,...args]) {
   const input = (i = 0) => load(args[i])
   const num = i => numberToken(args[i])
   switch (op) {
+    case 'kit-pack': {
+      count(9,36)
+      check(args.length%3===0,'Provide a role, measured and definition file for each row')
+      const rows = []
+      for (let i=0; i<args.length; i+=3) {
+        const measured = input(i+1)
+        check(measured.points.length*(args.length/3)<=kitLimit,'Calibration exceeds 120000 standard points')
+        const definition = input(i+2)
+        rows.push({role:args[i],measured:{...measured,name:basename(measured.name)},
+          definition:{...definition,name:basename(definition.name)}})
+      }
+      const kit = packKit(rows)
+      fitKit(kit)
+      return JSON.stringify(kit)
+    }
+    case 'kit-report':
+    case 'kit-csv': {
+      count(1)
+      const {report} = readKit(args[0])
+      return op==='kit-csv' ? kitCsv(report) : report
+    }
+    case 'kit-apply': count(2); return touchstone(applyKit(input(),readKit(args[1])))
+    case 'kit-uncertainty': {
+      count(4)
+      const raw = input(), hz = num(1)
+      const index = raw.points.findIndex(p=>p.f===hz)
+      check(index>=0,'Choose an exact measured frequency in Hz')
+      const data = kitInput({...raw,name:basename(raw.name)},readKit(args[2]))
+      return analyzeUncertainty(uncertaintyModel(data,readUncertainty(args[3])),index)
+    }
     case 'repeat':
     case 'repeat-uncertainty':
     case 'repeat-csv':

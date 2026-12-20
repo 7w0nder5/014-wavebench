@@ -1,6 +1,7 @@
 import { abs, add, check, div, mul, one, sub, zero } from './complex.mjs'
 import { compatible, flip, strip } from './network.mjs'
 import { channels } from './measure.mjs'
+import { calibrationJacobian } from './oneport.mjs'
 
 const vector = n => Array(n).fill(0)
 const matrix = (rows,cols) => Array.from({length:rows},()=>vector(cols))
@@ -70,6 +71,7 @@ export function uncertaintyModel(input, spec) {
   const {basis,terms,sources} = input
   const custom = Object.hasOwn(spec,'covariance')
   const required = custom ? ['units','basis','covariance'] :
+    input.calibration ? ['receiverRms','standardRms','definitionRms'] :
     ['receiverRms','leftRms','rightRms','iqCorrelation','networkCorrelation']
   for (const key of Object.keys(spec)) check(required.includes(key) || ['seed','trials'].includes(key),
     'Unexpected uncertainty field: '+key)
@@ -85,6 +87,12 @@ export function uncertaintyModel(input, spec) {
     check(Array.isArray(spec.basis) && spec.basis.length === n &&
       basis.every((b,i) => b === spec.basis[i]),'Covariance basis or order does not match the input')
     covariance = spec.covariance
+  } else if (input.calibration) {
+    const levels = {measured:spec.receiverRms,standard:spec.standardRms,definition:spec.definitionRms}
+    check(Object.values(levels).every(x=>Number.isFinite(x) && x>=0 && x<=1),
+      'Use linear complex RMS values in [0,1]')
+    covariance = matrix(n,n)
+    for (let i=0; i<n; i++) covariance[i][i] = levels[sources[i>>1].group]**2/2
   } else {
     const {receiverRms,leftRms,rightRms,iqCorrelation,networkCorrelation} = spec
     const levels = {measured:receiverRms,left:leftRms,right:rightRms}
@@ -228,7 +236,7 @@ export function linearUncertainty(model,index) {
       'Repeat covariance belongs to a different frequency or mean')
   }
   const values = sources.flatMap(s => s.net.points[index].s)
-  const {nominal,jacobian} = responseJacobian(values,outputCount)
+  const {nominal,jacobian} = input.calibration ? calibrationJacobian(values) : responseJacobian(values,outputCount)
   const rows = jacobian.map(row => projected(row,factor,rank))
   const outputCovariance = rows.map(a => rows.map(b => dotProduct(a,b)))
   check(outputCovariance.every(row => row.every(Number.isFinite)),'Nonfinite propagated covariance')
@@ -236,7 +244,8 @@ export function linearUncertainty(model,index) {
     const result = termUncertainty(z,j,outputCovariance)
     let offset = 0, cross = 0
     const variance = {}
-    for (const {name,net} of sources) {
+    const sourceBudget = []
+    for (const {name,group,net} of sources) {
       const end = offset+2*net.ports**2
       let sum = 0
       for (let i = offset; i < end; i++) for (let k = offset; k < end; k++) {
@@ -246,11 +255,17 @@ export function linearUncertainty(model,index) {
         cross += 2*covariance[i][k]*(jacobian[2*j][i]*jacobian[2*j][k]+jacobian[2*j+1][i]*jacobian[2*j+1][k])
       }
       check(Number.isFinite(sum) && Number.isFinite(cross),'Variance contribution exceeds numeric range')
-      variance[name] = Math.max(0,sum)
+      variance[group ?? name] = (variance[group ?? name] ?? 0)+Math.max(0,sum)
+      if (input.calibration) {
+        // Unit complex RMS with equal, independent real and imaginary parts.
+        const gain = Math.hypot(jacobian[0][offset],jacobian[0][offset+1],
+          jacobian[1][offset],jacobian[1][offset+1])/Math.SQRT2
+        sourceBudget.push({name,group,gain,variance:Math.max(0,sum)})
+      }
       offset = end
     }
     variance.cross = cross
-    return {...result,variance}
+    return input.calibration ? {...result,variance,sourceBudget} : {...result,variance}
   })
   return {frequencyHz:point.f,values,nominal,jacobian,outputCovariance,terms}
 }

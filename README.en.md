@@ -1,10 +1,17 @@
 # WaveBench · 014
 
-**How much insertion loss comes from the test fixtures?** The synthetic bandpass example reads 2.63 dB at 2.45 GHz. Remove both fixtures and the filter contributes 1.07 dB. Drag the shared marker across the frequency plot and Smith chart to see where the difference changes.
+**Can three standards fit perfectly and still give a poor calibration?** On identical synthetic readings, replace ideal open, short and load definitions with frequency-dependent models. Both three-standard fits have near-zero residuals. The independent check RMS falls from **0.19219** to **0.000741**.
 
-**[Open WaveBench ↗](https://7w0nder5.github.io/014-wavebench/#fixture)** · [Uncertainty](https://7w0nder5.github.io/014-wavebench/#uncertainty) · [Repeated sweeps](https://7w0nder5.github.io/014-wavebench/#repeat) · [Separate two echoes](https://7w0nder5.github.io/014-wavebench/#cable) · [中文](README.md) · [Methods](docs/methods.md) · [Verification](docs/validation.md)
+**[Try the calibration ↗](https://7w0nder5.github.io/014-wavebench/#kit) · [Fixture removal](https://7w0nder5.github.io/014-wavebench/#fixture)** · [Uncertainty](https://7w0nder5.github.io/014-wavebench/#uncertainty) · [Repeated sweeps](https://7w0nder5.github.io/014-wavebench/#repeat) · [Separate two echoes](https://7w0nder5.github.io/014-wavebench/#cable) · [中文](README.md) · [Methods](docs/methods.md) · [Verification](docs/validation.md)
 
-Download the [offline ZIP](https://github.com/7w0nder5/014-wavebench/releases/latest) and open `WaveBench.html`, or open [docs/index.html](docs/index.html) from a downloaded checkout. Press **EN**. Everything runs locally, including the seven models. Choose **Filter with fixtures → De-embed**. The dashed trace preserves the original sweep.
+Download the [offline ZIP](https://github.com/7w0nder5/014-wavebench/releases/latest) and open `WaveBench.html`, or open [docs/index.html](docs/index.html) from a downloaded checkout. Press **EN**. Everything runs locally, including the eight models across nine labs.
+
+Choose **Nonideal standards** and switch between **Ideal three**, **Defined three** and **Defined four**. Click the frequency of the peak check error. Choose **Apply and propagate** to see the effect of each input. The default Gaussian model assumes independent sources and independent I/Q. Import a covariance matrix for correlated inputs.
+
+[![Calibrated S11, nonlinear draws and variance budget](docs/standards-uncertainty.png)](https://7w0nder5.github.io/014-wavebench/#kit)
+
+- Pair each reading with a complex S11 definition. Fit 3–8 standards and reserve up to 4 for checks. Inspect leave-one-out errors, export the kit and reuse it on aligned one-port sweeps. The [validation script](validation/standards.py) replays a 500–750 GHz public four-standard example and checks the solver against scikit-rf.
+- Choose **Filter with fixtures → De-embed**. Insertion loss at 2.45 GHz falls from 2.63 to 1.07 dB. The dashed trace preserves the original sweep.
 
 - Propagate a full real/imaginary covariance through both fixture inverses. Inspect each 95% error ellipse, signed cross terms and the output correlation matrix. Check the linearization against seeded nonlinear draws.
 - Load 3–64 repeated sweeps, estimate the covariance of the complex mean at each frequency, and resample entire sweeps to retain frequency dependence. In the synthetic demo, 1,930 out of 4,096 resampled means meet both limits at all 55 points. Locate the limiting channel and frequency, then see which omissions change the decision. With 3–8 sweeps the exact option enumerates every resampling count vector and accounts for all permutations. This measures sensitivity to those observations. It cannot predict manufacturing yield.
@@ -37,6 +44,9 @@ node cli.mjs uncertainty-csv examples/filter.s2p examples/uncertainty-direct.jso
 node cli.mjs check examples/filter.s2p 2.35e9 2.55e9 -10 -2
 node cli.mjs echo examples/cable.s1p S11 0.66
 node cli.mjs trace examples/cable.s1p S11 0.66 > trace.csv
+node cli.mjs kit-report examples/kit/standards.json > checks.json
+node cli.mjs kit-apply examples/kit/dut-measured.s1p examples/kit/standards.json > calibrated.s1p
+node cli.mjs kit-uncertainty examples/kit/dut-measured.s1p 2.45e9 examples/kit/standards.json examples/kit-uncertainty.json
 node cli.mjs gate examples/cable.s1p keep 7e-9 6e-9 > near.s1p
 node cli.mjs noise examples/fixture-raw.s2p examples/fixture-left.s2p examples/fixture-right.s2p > noise.json
 node cli.mjs match examples/antenna.s1p 2.45e9 5 60 0.05 1 > matched.s1p

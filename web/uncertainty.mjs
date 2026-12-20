@@ -11,14 +11,18 @@ export function uncertaintyLab(input,initial,ui) {
   const {sources,outputCount} = input
   const {empirical} = ui
   const raw = sources[0].net
-  const paired = sources.length > 1
+  const calibrated = !!input.calibration
+  const paired = !calibrated && sources.length > 1
   const both = sources.length === 3
   const number = (v,d=5) => v === null || v === undefined ? '—' : compact(v,d)
   const percent = v => v === null || v === undefined ? '—' : (100*v).toFixed(2)+'%'
   const rmsLabel = tr('复误差 RMS','Complex RMS')
   const param = (text,id,value) => field(text,id,value)
   const buttons = channels.slice(0,outputCount).map((ch,j) => [j,ch])
-  const defaults = empirical ? {
+  const defaults = calibrated ? {
+    receiverRms:empirical ? 0 : .00035,standardRms:empirical ? 0 : .00035,
+    definitionRms:empirical ? 0 : .0005,trials:4096,seed:14
+  } : empirical ? {
     receiverRms:0,leftRms:0,rightRms:0,iqCorrelation:0,networkCorrelation:0,trials:8192,seed:14
   } : {
     receiverRms:.001,leftRms:paired ? .0007 : 0,rightRms:both ? .0007 : 0,
@@ -29,7 +33,11 @@ export function uncertaintyLab(input,initial,ui) {
   const atPoint = i => empirical ? withRepeatCovariance(extra,empirical(i)) : extra
   let index = initial, generation = 0, disposed = false
   let model, extra, linear, simulation, clouds
-  const baseParams = [
+  const baseParams = calibrated ? [
+    [tr('被测件读数 RMS','DUT reading RMS'),'receiverRms',defaults.receiverRms],
+    [tr('标准件读数 RMS','Standard reading RMS'),'standardRms',defaults.standardRms],
+    [tr('标准件定义 RMS','Definition RMS'),'definitionRms',defaults.definitionRms]
+  ] : [
     [empirical ? tr('附加测量 RMS','Extra measured RMS') : tr('测量 RMS','Measured RMS'),'receiverRms',.001],
     ...(paired ? [[tr('左夹具 RMS','Left RMS'),'leftRms',.0007]] : []),
     ...(both ? [[tr('右夹具 RMS','Right RMS'),'rightRms',.0007]] : []),
@@ -37,14 +45,14 @@ export function uncertaintyLab(input,initial,ui) {
     ...(paired ? [[tr('网络间相关','Network corr.')+' ρ','networkCorrelation',.45]] : [])
   ]
   html('work','<div class="ucTop"><div><h3>'+tr('测量不确定度','Measurement uncertainty')+
-    '</h3>'+hint(empirical ?
+    '</h3>'+hint((calibrated ? tr('每次抽样重拟合，核查件不参与。默认各输入及实虚部独立。','Refit each draw without check standards. All inputs and I/Q are independent by default. ') : '')+(empirical ?
       (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') : '')+
       tr('按频点估计均值协方差。椭圆为高斯近似，重复测量无法揭示共同偏差。',
         'Mean covariance from repeats at each point. Gaussian approximation. Shared bias is invisible to repeats.') :
       (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') :
-      tr('直接分析当前网络。','Analyzing this network directly. '))+
+      calibrated ? '' : tr('直接分析当前网络。','Analyzing this network directly. '))+
       tr('输入值为假设的高斯误差，每次只分析一个频点，不代表仪器精度。',
-        'Gaussian errors are assumptions for one frequency. These are not instrument specifications.'))+
+        'Gaussian errors are assumptions for one frequency. These are not instrument specifications.')))+
     '</div><div class="row">'+button('ucImport',tr('载入配置','Load config'))+
     '<input id="ucFile" hidden type="file" accept=".json">'+button('ucMatrix',tr('导出协方差','Save covariance'))+
     button('ucPreset',tr('重置参数','Reset'))+'</div></div>'+
@@ -70,13 +78,20 @@ export function uncertaintyLab(input,initial,ui) {
       '<div class="bar"><h3>'+tr('预测与抽样','Prediction and simulation')+'</h3><span id="ucAt" class="teal"></span></div>'+
       '<div id="ucNominal" class="hint"></div><div id="ucNumbers"></div><div class="hint" id="ucWarnings"></div>'+
       '<h3>'+tr('复误差方差分解','Complex error variance')+'</h3><div id="ucBudget"></div>'+
-      '</div></div><details class="ucMatrixPanel" id="ucCorrelation"><summary>'+
+      '</div></div>'+
+      (calibrated ? '<details class="ucMatrixPanel" id="ucSources"><summary>'+
+        tr('逐项误差增益与方差','Gain and variance by source')+'</summary><div id="ucSourceList"></div>'+
+        hint(tr('增益按单位复数 RMS、实虚部等方差且独立计算。方差使用当前协方差矩阵中各输入的 2 × 2 块。跨输入相关性单列在上方交叉项。',
+          'Gain assumes unit complex RMS and independent equal-variance I/Q. Variance uses each 2 × 2 input block. The cross term above accounts for correlations between inputs.'))+'</details>' : '')+
+      '<details class="ucMatrixPanel" id="ucCorrelation"><summary>'+
       tr('查看输出相关矩阵','Output correlation matrix')+'</summary>'+
       '<div id="ucMap" class="table"></div><output id="ucReadout"></output></details>'+
       '<div class="row">'+button('ucJson',tr('单点报告 JSON','Point JSON'))+
       button('ucCsv',tr('全扫频线性结果 CSV','Sweep CSV'))+'</div></div>'+
       '<details class="ucNotes"><summary>'+tr('输入约定与适用范围','Assumptions and limits')+'</summary>'+
-      hint(tr('RMS 是复数误差的均方根，实部与虚部标准差均为 RMS / √2。ρ 表示相关系数。相同 S 参数按网络间相关系数耦合，其余通道独立。载入完整协方差可自行定义相关性。用 0 次抽样仅做线性计算。',
+      hint(calibrated ? tr('每组 RMS 施加到组内每一个复数读数，实虚部标准差均为 RMS / √2。默认输入互相独立，完整矩阵可指定相关性。输入顺序为被测件、各拟合标准读数、各拟合标准定义。编号与校准表一致。',
+        'Group RMS applies to each complex reading. Real and imaginary standard deviations are RMS / √2. Inputs are independent unless you load a full matrix. Order is DUT, fitted readings, then definitions, numbered by table row.') :
+        tr('RMS 是复数误差的均方根，实部与虚部标准差均为 RMS / √2。ρ 表示相关系数。相同 S 参数按网络间相关系数耦合，其余通道独立。载入完整协方差可自行定义相关性。用 0 次抽样仅做线性计算。',
         'RMS is the complex error RMS. Real and imaginary standard deviations equal RMS / √2. Matching terms share the network correlation. Other terms are independent unless you load a full covariance. Set trials to 0 for linear analysis.'))+
       hint(tr('图中显示相对标称值的复数偏差。抽样区间为 2.5% 和 97.5% 分位数。覆盖率统计有效样本落入线性椭圆的比例，括号内为 Wilson 区间。幅值太小时停用相位与线性 dB 区间。重复扫频按频点估计协方差，其他模式在各点使用同一协方差。',
         'The plot uses complex offsets from nominal. Sample intervals span quantiles 2.5% to 97.5%. Coverage counts valid draws inside the linear ellipse, with a Wilson interval. Low signal hides phase and linear dB intervals. Repeats provide per-frequency covariance. Other modes apply one matrix across the sweep.'))+
@@ -104,7 +119,7 @@ export function uncertaintyLab(input,initial,ui) {
     write('ucError',error.message)
   }
   function config() {
-    const spec = custom ? {...custom} : {leftRms:0,rightRms:0,networkCorrelation:0}
+    const spec = custom ? {...custom} : calibrated ? {} : {leftRms:0,rightRms:0,networkCorrelation:0}
     if (!custom) for (const [,key] of baseParams) spec[key] = val(key)
     return {...spec,trials:val('ucTrials'),seed:val('ucSeed')}
   }
@@ -133,8 +148,8 @@ export function uncertaintyLab(input,initial,ui) {
   }
   function budget(term) {
     const names = {measured:tr('测量','Receiver'),left:tr('左夹具','Left'),right:tr('右夹具','Right'),
-      cross:tr('交叉项','Cross term')}
-    const rows = Object.entries(term.variance).filter(([key])=>paired || key !== 'cross')
+      standard:tr('标准读数','Standards'),definition:tr('标准定义','Definitions'),cross:tr('交叉项','Cross term')}
+    const rows = Object.entries(term.variance).filter(([key])=>paired || calibrated || key !== 'cross')
     const top = Math.max(...rows.map(([,v]) => Math.abs(v))) || 1
     return rows.map(([key,v]) => '<div class="ucSource"><span>'+names[key]+'</span><div>'+
       '<b class="'+(v<0?'subtract':'')+'" style="width:'+100*Math.abs(v)/top+'%"></b></div>'+
@@ -176,12 +191,12 @@ export function uncertaintyLab(input,initial,ui) {
     write('ucRank',tr('输入秩 ','Input rank ')+model.rank+' / '+input.basis.length)
     write('ucAt',frequency(linear.frequencyHz,7))
     if (empirical) {
-      const {receiverRms,leftRms,rightRms} = extra.spec
-      $('ucAdditional').querySelector('summary').textContent = receiverRms || leftRms || rightRms ?
+      const {receiverRms,leftRms,rightRms,standardRms,definitionRms} = extra.spec
+      $('ucAdditional').querySelector('summary').textContent = receiverRms || leftRms || rightRms || standardRms || definitionRms ?
         tr('已叠加附加误差 · 查看参数','Additional errors active · inspect inputs') :
         tr('附加误差 · 全为零','Additional errors · all zero')
     }
-    write('ucNominal',(paired ? tr('去嵌后标称值','Nominal DUT') : tr('标称值','Nominal'))+' · '+
+    write('ucNominal',(paired ? tr('去嵌后标称值','Nominal DUT') : calibrated ? tr('校准后标称值','Calibrated DUT') : tr('标称值','Nominal'))+' · '+
       term.channel+' '+number(term.levelDb)+' dB · '+number(term.phaseDeg)+'°')
     const row = (name,a,b) => '<div><span>'+name+'</span><strong>'+a+'</strong><strong>'+b+'</strong></div>'
     html('ucNumbers','<div class="ucCompare">'+
@@ -200,6 +215,13 @@ export function uncertaintyLab(input,initial,ui) {
       notes.push(tr('两种 RMS 相差超过 5%，请增加样本并检查非线性。','RMS differs by over 5%. Increase trials and check nonlinearity.'))
     write('ucWarnings',notes.join(' '))
     html('ucBudget',budget(term))
+    if (calibrated) {
+      const labels = [tr('输入','Input'),tr('文件','File'),tr('误差增益','Gain'),tr('方差','Variance')]
+      html('ucSourceList',ui.asTable(labels,term.sourceBudget.map(row=>
+        [row.name,'',number(row.gain,5),number(row.variance,5)])))
+      const body = $('ucSourceList').querySelector('tbody')
+      input.sources.forEach((s,i)=>{ body.rows[i].cells[1].textContent = s.net.name })
+    }
     const report = reportAtMarker()
     if ($('ucCorrelation').open) correlationGrid(report)
     save(report)

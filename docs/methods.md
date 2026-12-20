@@ -23,7 +23,7 @@ A marker snaps to one sample, with ties going to the lower frequency. The freque
 
 ## Calibration, plane changes and fixture removal
 
-Open, short and load are ideal Γ = +1, −1 and 0. Per frequency, solve `m = (d + aΓ)/(1 − bΓ)` from measured values O, S and L. Then `d = L`, `b = (O + S − 2L)/(O − S)`, `a = O(1 − b) − d` and `Γ = (m − d)/(a + bm)`. Standards closer than 10⁻⁶ in the measurement plane are rejected. See the [scikit-rf one-port model](https://scikit-rf.readthedocs.io/en/latest/api/calibration/generated/skrf.calibration.calibration.OnePort.html).
+In the OSL shortcut, open, short and load are ideal Γ = +1, −1 and 0. Per frequency, solve `m = (d + aΓ)/(1 − bΓ)` from measured values O, S and L. Then `d = L`, `b = (O + S − 2L)/(O − S)`, `a = O(1 − b) − d` and `Γ = (m − d)/(a + bm)`. Standards closer than 10⁻⁶ in the measurement plane are rejected. See the [scikit-rf one-port model](https://scikit-rf.readthedocs.io/en/latest/api/calibration/generated/skrf.calibration.calibration.OnePort.html).
 
 Positive port extensions move the reference toward the DUT. Multiply each Sij by exp(j2πf(tᵢ + tⱼ)) using one-way delays. This corrects pure phase delay. A scalar reference change uses `(S + kI)(I + kS)⁻¹` with `k = (Zold − Znew)/(Zold + Znew)`. The browser applies extension first, then changes the reference.
 
@@ -37,6 +37,33 @@ DUT22 = M22 − M21 M12 F22 / D
 ```
 
 Remove a right fixture by reversing both networks and flipping the result back. These equations tolerate a zero in DUT transmission. Fixture transmission below −100 dB in either direction or |D| ≤ 10⁻¹² stops the operation. Inversion can amplify noise above those limits. The guards do not estimate measurement uncertainty. All frequencies and references must agree exactly.
+
+### Frequency-dependent one-port calibration
+
+The [standards lab](standards.md) accepts a separate definition and reading for every standard. The one-port model follows the [scikit-rf OnePort equations](https://scikit-rf.readthedocs.io/en/latest/_modules/skrf/calibration/calibration.html). At each frequency let `m` contain the instrument readings, `g` the known reflection coefficients and `u` the raw DUT reading. Products in the third column are elementwise.
+
+```text
+A = [1, g, m g]             c = [d, a, b]ᵀ
+minimize ‖m − A c‖₂         t = a + d b
+mᵢ ≈ d + t gᵢ/(1 − b gᵢ)   ΓDUT = (u − d)/(a + b u)
+```
+
+Use 3–8 fitted rows. A thin complex QR factorization uses modified Gram–Schmidt with reorthogonalization. The fit minimizes an unweighted algebraic residual. Noise in both readings and definitions can bias the estimate. Covariance propagation quantifies its local sensitivity and does not reweight this fit. Directional leakage is `d`, source match is `b`, and reflection tracking is `t`.
+
+Reject a triangular pivot at or below 10⁻¹² ‖A‖F, or `κF = ‖A‖F ‖R⁻¹‖F` above 10⁸. This is a Frobenius condition number. Reject tracking magnitude at or below 10⁻¹⁰ max(1, |a|, |d| |b|) and an inverse denominator at or below 10⁻¹² max(1, |a|, |b| |u|). A failed full fit or DUT correction stops the sweep. A singular leave-one-out subset only invalidates that omission's full-band statistic.
+
+Reserve 0–4 additional readings for independent checks. Correct the standards and compare each with its definition in the complex reflection plane. The error plot shows the largest magnitude of this difference within each group. The RMS combines all frequencies with equal weights, even on a nonuniform grid. Relative dB and phase discrepancies are omitted where either magnitude is at or below 10⁻¹². When at least four standards are fitted, refit after omitting each one. The held-out results diagnose consistency under the chosen model. Correlated bias across standards can escape these checks.
+
+For each real and imaginary input direction, differentiate the stationarity condition `Aᴴ(m − Ac) = 0`. With `A = QR`, residual `r = m − Ac` and perturbation `δA = [0, δg, g δm + m δg]`, solve
+
+```text
+δc = R⁻¹ [ Qᴴ(δm − δA c) + R⁻ᴴ δAᴴ r ]
+δΓ = [δu − δd − Γ(δa + u δb + b δu)]/(a + b u)
+```
+
+The conjugated residual term matters for an overdetermined fit. Each inverse above denotes a triangular solve. For N fitted standards the real Jacobian is 2 × (2 + 4N). Input order is DUT reading, fitted readings in table order, then the corresponding definitions. Within each complex quantity, real precedes imaginary. A check row contributes no columns. The row number in a basis name is the original 1-based table position.
+
+Each per-source gain equals ‖Jᵢ‖F / √2 for the two columns of that source. Its contribution is tr(Jᵢ Cᵢᵢ Jᵢᵀ). With independent isotropic inputs this equals gain squared times complex RMS squared. Cross-source terms appear once as a separate signed sum. The compact configuration assumes independent sources and independent I/Q, with separate RMS levels for DUT readings, standard readings and definitions. A full input matrix can represent shared errors. Each nonlinear draw fits the perturbed readings and definitions anew. Failed draws are counted separately. All intervals describe one frequency at a time.
 
 ### Noise propagation
 

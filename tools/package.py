@@ -26,6 +26,11 @@ def build(destination: Path):
         for folder in ("repeat", "repeat-raw"):
             name = f"{folder}/sweep-{i:02}.s2p"
             files["examples/"+name] = repo / "examples" / name
+    files["examples/kit-uncertainty.json"] = repo / "examples" / "kit-uncertainty.json"
+    for name in ["standards.json", "dut-measured.s1p"] + [
+            f"{term}-{kind}.s1p" for term in ("open","short","load","delay","verify")
+            for kind in ("measured","defined")]:
+        files["examples/kit/"+name] = repo / "examples" / "kit" / name
     data = {key:path.read_bytes().replace(b"\r\n",b"\n") for key,path in files.items()}
     with zipfile.ZipFile(bundle,"x") as z:
         for key,content in data.items():

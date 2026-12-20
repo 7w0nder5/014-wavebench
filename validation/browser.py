@@ -166,6 +166,12 @@ def smoke(browser):
     click("worstNoise")
     assert float(value("freq")) == 2939.6
     assert "6.57 dB" in text("gainValues")
+    # Exercise the same zero-size observer callback seen while navigating away.
+    page.evaluate("document.querySelector('main').hidden=true")
+    page.wait_for_timeout(120)
+    page.evaluate("document.querySelector('main').hidden=false")
+    page.wait_for_timeout(120)
+    assert not errors, errors
     gain_rows = download("gainCsv").splitlines()
     assert len(gain_rows) == 502
     assert gain_rows[0] == "Hz,S11_gain_dB,S21_gain_dB,S12_gain_dB,S22_gain_dB"

@@ -147,11 +147,12 @@ function heading() {
   }
 }
 function drawGain(markerOnly = false) {
-  if ($('gainPanel').hidden) { gainView = null; return }
+  const canvas = $('gainPlot')
+  if ($('gainPanel').hidden || !canvas.clientWidth || !canvas.clientHeight) { gainView = null; return }
   const {net,index,gains} = state
   const threshold = state.steps.at(-1).noise.thresholdDb
   if (markerOnly && gainView) gainView.mark(index)
-  else gainView = gainPlot($('gainPlot'),net,gains,index,threshold)
+  else gainView = gainPlot(canvas,net,gains,index,threshold)
   html('gainValues','<span class="teal">'+hz(net.points[index].f)+'</span>'+gains.map((column,j) =>
     '<span><b style="--trace:'+ink[j]+'"></b>'+channels[j]+' <span class="'+(column[index] >= threshold ? 'warn' : '')+
     '">'+fmt(column[index])+' dB</span></span>').join(''))

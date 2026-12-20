@@ -4,7 +4,7 @@
 
 **[Open WaveBench ↗](https://7w0nder5.github.io/014-wavebench/#fixture)** · [中文](README.md) · [Methods](docs/methods.md) · [Verification](docs/validation.md)
 
-Open [docs/index.html](docs/index.html) from a downloaded checkout and press **EN**. Everything runs locally, including the six models. Choose **Filter with fixtures → De-embed**. The dashed trace preserves the original sweep.
+Download the [offline ZIP](https://github.com/7w0nder5/014-wavebench/releases/latest) and open `WaveBench.html`, or open [docs/index.html](docs/index.html) from a downloaded checkout. Press **EN**. Everything runs locally, including the six models. Choose **Filter with fixtures → De-embed**. The dashed trace preserves the original sweep.
 
 - Check sampled band limits, read group delay, compare traces and inspect passivity.
 - Design L networks with E12 values and finite Q. Compare worst reflection and minimum delivered power over a discrete tolerance grid.

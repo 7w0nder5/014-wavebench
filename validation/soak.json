@@ -1,0 +1,15 @@
+{
+  "seed": 14071,
+  "batches": 28195,
+  "sweeps": 338340,
+  "points": 54592680,
+  "coefficients": 531644031,
+  "maxError": {
+    "fixtures": 5.44037603345054e-15,
+    "planes": 4.0029660424867215e-16,
+    "reference": 3.3459285966273346e-15
+  },
+  "peakRssMiB": 184.3359375,
+  "node": "v24.22.0",
+  "seconds": 7200.1438408
+}

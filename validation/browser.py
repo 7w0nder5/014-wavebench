@@ -8,6 +8,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser()
 parser.add_argument("edge", type=Path, help="Absolute path to Microsoft Edge executable")
 parser.add_argument("--screens", type=Path)
+parser.add_argument("--offline", type=Path, help="Extracted offline release folder")
 args = parser.parse_args()
 binary = args.edge.resolve(strict=True)
 if binary.name not in ("msedge.exe", "msedge", "Microsoft Edge", "microsoft-edge"):
@@ -22,7 +23,9 @@ def smoke(browser):
     page.on("request", lambda r: requests.append(r.url))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.set_default_timeout(5000)
-    page.goto((root / "docs" / "index.html").as_uri())
+    folder = args.offline.resolve(strict=True) if args.offline else root
+    source = folder / "WaveBench.html" if args.offline else root / "docs" / "index.html"
+    page.goto(source.as_uri())
     at = lambda selector: page.locator(selector)
     text = lambda key: at("#" + key).inner_text()
     click = lambda key: at("#" + key).click()
@@ -42,7 +45,7 @@ def smoke(browser):
         return Path(capture.value.path()).read_text(encoding="utf8")
 
     def send(key, name):
-        at("#" + key).set_input_files(root / "examples" / name)
+        at("#" + key).set_input_files(folder / "examples" / name)
         page.wait_for_timeout(120)
 
     def layout():

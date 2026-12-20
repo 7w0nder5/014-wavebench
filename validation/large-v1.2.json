@@ -1,0 +1,33 @@
+{
+  "edge": "159.0.4402.72",
+  "points": 100001,
+  "marker_changes": 30,
+  "sweeps": [
+    {
+      "file": "large.s1p",
+      "bytes": 4252558,
+      "import_s": 0.319,
+      "marker_median_ms": 0.4,
+      "marker_p95_ms": 0.5,
+      "echo_s": 0.205,
+      "keep_gate_s": 0.393,
+      "uncertainty_point_s": 0.184,
+      "uncertainty_csv_s": 2.423,
+      "uncertainty_csv_bytes": 18405471,
+      "uncertainty_rows": 100001
+    },
+    {
+      "file": "large.s2p",
+      "bytes": 13585378,
+      "import_s": 0.572,
+      "marker_median_ms": 0.4,
+      "marker_p95_ms": 0.6,
+      "echo_s": 0.219,
+      "fixture_and_noise_s": 1.064,
+      "uncertainty_point_s": 0.268,
+      "uncertainty_csv_s": 6.031,
+      "uncertainty_csv_bytes": 69214481,
+      "uncertainty_rows": 100001
+    }
+  ]
+}

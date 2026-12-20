@@ -1,0 +1,7 @@
+{
+  "units": "linear-ri",
+  "basis": ["measured.S11.re", "measured.S11.im"],
+  "covariance": [[0.000001, -0.00000035], [-0.00000035, 0.0000005]],
+  "trials": 4096,
+  "seed": 14
+}

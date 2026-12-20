@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 600" role="img" aria-labelledby="title desc">
+<title id="title">Coverage of linear 95% S-parameter error ellipses</title>
+<desc id="desc">Fraction of nonlinear simulations inside each predicted ellipse. Signed differences from 95% are in percentage points.</desc>
+<rect width="1060" height="600" rx="20" fill="#101b21"/>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<text x="36" y="42" text-anchor="start" font-weight="600" font-size="15" fill="#63e1bf">WAVEBENCH   /   014      +      METROLOGY</text>
+<text x="1024" y="42" text-anchor="end" font-weight="400" font-size="16" fill="#b3c6cd">18,935,808 draws per case</text>
+<text x="36" y="90" text-anchor="start" font-weight="600" font-size="31" fill="#f4f9fa">How often do simulated errors fall inside the 95% ellipse?</text>
+<text x="36" y="127" text-anchor="start" font-weight="400" font-size="18" fill="#b3c6cd">Nonlinear inversion with both fixtures   ·   Each cell shows coverage and its difference from 95%.</text>
+<text x="36" y="170" text-anchor="start" font-weight="600" font-size="15" fill="#a2bcc4">ERROR MODEL</text>
+<text x="365" y="170" text-anchor="middle" font-weight="600" font-size="18" fill="#dcebee">S11</text>
+<text x="553" y="170" text-anchor="middle" font-weight="600" font-size="18" fill="#dcebee">S21</text>
+<text x="741" y="170" text-anchor="middle" font-weight="600" font-size="18" fill="#dcebee">S12</text>
+<text x="929" y="170" text-anchor="middle" font-weight="600" font-size="18" fill="#dcebee">S22</text>
+<text x="36" y="210" text-anchor="start" font-weight="600" font-size="20" fill="#ebf5f6">Receiver only</text>
+<text x="36" y="234" text-anchor="start" font-weight="400" font-size="16" fill="#a2bcc4">2.45 GHz</text>
+<rect x="275" y="184" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="275" y="184" width="180" height="63" rx="8" fill="#fa966b" opacity="0.004"/>
+<text x="365" y="212" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.993%</text>
+<text x="365" y="235" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.007 pp</text>
+<rect x="463" y="184" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="463" y="184" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.007"/>
+<text x="553" y="212" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.011%</text>
+<text x="553" y="235" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.011 pp</text>
+<rect x="651" y="184" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="651" y="184" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.001"/>
+<text x="741" y="212" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.002%</text>
+<text x="741" y="235" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.002 pp</text>
+<rect x="839" y="184" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="839" y="184" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.003"/>
+<text x="929" y="212" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.005%</text>
+<text x="929" y="235" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.005 pp</text>
+<text x="36" y="280" text-anchor="start" font-weight="600" font-size="20" fill="#ebf5f6">Both fixtures</text>
+<text x="36" y="304" text-anchor="start" font-weight="400" font-size="16" fill="#a2bcc4">2.45 GHz</text>
+<rect x="275" y="254" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="275" y="254" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.001"/>
+<text x="365" y="282" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.002%</text>
+<text x="365" y="305" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.002 pp</text>
+<rect x="463" y="254" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="463" y="254" width="180" height="63" rx="8" fill="#fa966b" opacity="0.005"/>
+<text x="553" y="282" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.992%</text>
+<text x="553" y="305" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.008 pp</text>
+<rect x="651" y="254" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="651" y="254" width="180" height="63" rx="8" fill="#fa966b" opacity="0.002"/>
+<text x="741" y="282" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.997%</text>
+<text x="741" y="305" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.003 pp</text>
+<rect x="839" y="254" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="839" y="254" width="180" height="63" rx="8" fill="#fa966b" opacity="0.005"/>
+<text x="929" y="282" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.992%</text>
+<text x="929" y="305" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.008 pp</text>
+<text x="36" y="350" text-anchor="start" font-weight="600" font-size="20" fill="#ebf5f6">Correlated inputs</text>
+<text x="36" y="374" text-anchor="start" font-weight="400" font-size="16" fill="#a2bcc4">2.45 GHz</text>
+<rect x="275" y="324" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="275" y="324" width="180" height="63" rx="8" fill="#fa966b" opacity="0.000"/>
+<text x="365" y="352" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.999%</text>
+<text x="365" y="375" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.001 pp</text>
+<rect x="463" y="324" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="463" y="324" width="180" height="63" rx="8" fill="#fa966b" opacity="0.000"/>
+<text x="553" y="352" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.999%</text>
+<text x="553" y="375" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.001 pp</text>
+<rect x="651" y="324" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="651" y="324" width="180" height="63" rx="8" fill="#fa966b" opacity="0.001"/>
+<text x="741" y="352" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.998%</text>
+<text x="741" y="375" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">−0.002 pp</text>
+<rect x="839" y="324" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="839" y="324" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.006"/>
+<text x="929" y="352" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.009%</text>
+<text x="929" y="375" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.009 pp</text>
+<text x="36" y="420" text-anchor="start" font-weight="600" font-size="20" fill="#ebf5f6">Higher gain</text>
+<text x="36" y="444" text-anchor="start" font-weight="400" font-size="16" fill="#a2bcc4">2.9396 GHz</text>
+<rect x="275" y="394" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="275" y="394" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.001"/>
+<text x="365" y="422" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.002%</text>
+<text x="365" y="445" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.002 pp</text>
+<rect x="463" y="394" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="463" y="394" width="180" height="63" rx="8" fill="#fa966b" opacity="0.000"/>
+<text x="553" y="422" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.000%</text>
+<text x="553" y="445" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">|Δ| &lt; 0.001 pp</text>
+<rect x="651" y="394" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="651" y="394" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.000"/>
+<text x="741" y="422" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.000%</text>
+<text x="741" y="445" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">|Δ| &lt; 0.001 pp</text>
+<rect x="839" y="394" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="839" y="394" width="180" height="63" rx="8" fill="#61dcc0" opacity="0.001"/>
+<text x="929" y="422" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">95.001%</text>
+<text x="929" y="445" text-anchor="middle" font-weight="400" font-size="16" fill="#b6cbd1">+0.001 pp</text>
+<text x="36" y="490" text-anchor="start" font-weight="600" font-size="20" fill="#ebf5f6">60× error scale</text>
+<text x="36" y="514" text-anchor="start" font-weight="400" font-size="16" fill="#a2bcc4">2.9396 GHz</text>
+<rect x="275" y="464" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="275" y="464" width="180" height="63" rx="8" fill="#fa966b" opacity="0.211"/>
+<text x="365" y="492" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.671%</text>
+<text x="365" y="515" text-anchor="middle" font-weight="400" font-size="16" fill="#ffceb3">−0.329 pp</text>
+<rect x="463" y="464" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="463" y="464" width="180" height="63" rx="8" fill="#fa966b" opacity="0.195"/>
+<text x="553" y="492" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.695%</text>
+<text x="553" y="515" text-anchor="middle" font-weight="400" font-size="16" fill="#ffceb3">−0.305 pp</text>
+<rect x="651" y="464" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="651" y="464" width="180" height="63" rx="8" fill="#fa966b" opacity="0.187"/>
+<text x="741" y="492" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.707%</text>
+<text x="741" y="515" text-anchor="middle" font-weight="400" font-size="16" fill="#ffceb3">−0.293 pp</text>
+<rect x="839" y="464" width="180" height="63" rx="8" fill="#1b2b33"/>
+<rect x="839" y="464" width="180" height="63" rx="8" fill="#fa966b" opacity="0.161"/>
+<text x="929" y="492" text-anchor="middle" font-weight="600" font-size="22" fill="#ffffff">94.748%</text>
+<text x="929" y="515" text-anchor="middle" font-weight="400" font-size="16" fill="#ffceb3">−0.252 pp</text>
+<text x="36" y="570" text-anchor="start" font-weight="400" font-size="16" fill="#b3c6cd">pp = percentage points     ·     Largest coverage standard error 0.005 pp</text>
+<text x="1024" y="570" text-anchor="end" font-weight="400" font-size="16" fill="#63e1bf">NumPy  /  scikit-rf</text>
+</g>
+</svg>

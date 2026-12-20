@@ -1,4 +1,8 @@
 import { abs, check, impedance } from '../src/complex.mjs'
+import { repeatDemo, repeatPoint } from '../src/repeat.mjs'
+import { repeatLab } from './repeat.mjs'
+import { uncertaintyInput } from '../src/covariance.mjs'
+import { uncertaintyLab } from './uncertainty.mjs'
 import { fixtureNoise, noiseCsv } from '../src/noise.mjs'
 import { extend, renormalize } from '../src/network.mjs'
 import { channels, nearest, vswr, screen, inspect, halfPower, calibrate, csv } from '../src/measure.mjs'
@@ -58,11 +62,16 @@ const demos = {
   cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
   coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
+  repeat:['重复扫频 · 12 次','Twelve repeated sweeps',repeatDemo,'repeat'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
   band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
-let plotView, smithView, gainView, drawEcho, ticket = 0
+let plotView, smithView, gainView, drawEcho, uncertaintyView, repeatView, ticket = 0
+const uncertaintyContexts = new WeakMap()
+const uncertaintyPrefs = new WeakMap()
+const repeatGroups = new WeakMap()
+const repeatPreferences = new WeakMap()
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -108,7 +117,12 @@ function heading() {
       tr('各通道独立等强小扰动，夹具固定。','Independent equal RMS errors with fixed fixtures. ')+
       '<b class="'+(above?'warn':'')+'">≥ '+thresholdDb+' dB · '+above+tr(' 点',' samples')+'</b></span></div>'+
       '<div class="bar">'+button('gainToggle',tr('噪声曲线','Noise plot'))+
-      button('worstNoise',tr('定位该频点','Go to peak'))+'</div>')
+      button('worstNoise',tr('定位该频点','Go to peak'))+button('openUncertainty',tr('不确定度','Uncertainty'))+'</div>')
+    click('openUncertainty',() => {
+      state.tab = 'uncertainty'
+      renderTab()
+      $('work').scrollIntoView({block:'start'})
+    },true)
     $('gainToggle').setAttribute('aria-expanded',String(!!state.gainOpen))
     $('gainToggle').setAttribute('aria-controls','gainPanel')
     click('gainToggle',() => {
@@ -215,6 +229,8 @@ function setMarker(index) {
     clearReport()
   }
   draw(true)
+  uncertaintyView?.mark(index)
+  repeatView?.mark(index)
 }
 
 function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
@@ -235,8 +251,15 @@ function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', sp
   heading()
   renderTab()
 }
+function showRepeats(group,demo = '') {
+  repeatGroups.set(group.mean,group)
+  repeatPreferences.set(group.mean,{})
+  show(group.mean,{demo,origin:demo ? 'demo' : 'file',tab:'repeat'})
+  if (!demo) state.steps[0].files = group.sweeps.map(net => net.name)
+}
 function example(key) {
   const [, , create, tab] = demos[key]
+  if (key === 'repeat') return showRepeats(create(),key)
   show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
 }
 function processed(net, label, operation, tab = 'band', gains = null) {
@@ -477,6 +500,7 @@ function calTab() {
     processed(net,tr('去嵌结果','De-embedded'),
       {op:'deembed',noise:summary,left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
         right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name},'band',gainDbByChannel)
+    uncertaintyContexts.set(state.net,uncertaintyInput(n,fixtures.left,fixtures.right))
   })
   if (!two) click('osl',async () => {
     const id = ++ticket
@@ -591,13 +615,43 @@ function extractTab() {
   if (state.demo === 'coil') execute()
 }
 
+function repeatTab() {
+  const net = state.net
+  repeatView = repeatLab(repeatGroups.get(net),state.index,{
+    tr,$,html,write,hint,field,button,choose,asHz,val,mhz,download,readLocal,setMarker,
+    preferences:repeatPreferences.get(net),demo:state.demo === 'repeat',load:group => showRepeats(group),
+    example:() => example('repeat'),save:report => { state.lastReport = report },
+    band:value => { state.band = value; draw() },
+    inspectMean:() => { state.tab = 'uncertainty'; renderTab() }
+  })
+}
+function uncertaintyTab() {
+  const net = state.net
+  if (!uncertaintyContexts.has(net)) {
+    const fixtures = state.demo === 'fixture' ? fixtureDemo() : {}
+    uncertaintyContexts.set(net,uncertaintyInput(net,fixtures.left,fixtures.right))
+  }
+  if (!uncertaintyPrefs.has(net)) uncertaintyPrefs.set(net,{})
+  const input = uncertaintyContexts.get(net)
+  const group = repeatGroups.get(input.sources[0].net)
+  uncertaintyView = uncertaintyLab(input,state.index,{
+    tr,$,field,choose,button,hint,html,write,download,setMarker,
+    empirical:group ? i => repeatPoint(group,i) : null,
+    preferences:uncertaintyPrefs.get(net),save:report => { state.lastReport = report }
+  })
+}
+
 function renderTab() {
   ticket++
+  repeatView?.dispose()
+  repeatView = null
+  uncertaintyView?.dispose()
+  uncertaintyView = null
   clearReport()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {
@@ -608,9 +662,11 @@ function guide() {
   modal('<h2>WaveBench · 014</h2>'+tr(
     '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
     '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>测量重复性</h3><p>在「重复扫频」同时载入 3–64 份同网格数据。先检查均值和逐条留一结果，再查看均值误差椭圆。对均值移除夹具后，重复性协方差会随频率传递到器件端。附加误差默认是零。</p>'+
     '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
     '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
     '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>Repeatability</h3><p>Load 3–64 aligned files in Repeated sweeps. Inspect the leave-one-out results and the mean ellipse. De-embedding the mean carries its pointwise covariance to the DUT. Additional errors default to zero.</p>'+
     '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
 }
 function download(filename,content,type) {
@@ -630,7 +686,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.1',name:title(),origin:state.origin,
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.2',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -687,9 +743,16 @@ window.addEventListener('drop',protect(async e => {
   check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
   await loadLocal(e.dataTransfer.files[0])
 },true))
-const resizer = new ResizeObserver(() => { draw(); drawEcho?.() })
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize() })
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
-example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-if (firstDemo === 'cable') $('work').scrollIntoView({block:'center'})
+if (firstDemo === 'uncertainty') {
+  example('fixture')
+  state.tab = 'uncertainty'
+  renderTab()
+  $('work').scrollIntoView({block:'start'})
+} else {
+  example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
+  if (firstDemo === 'cable' || firstDemo === 'repeat') $('work').scrollIntoView({block:'center'})
+}

@@ -1,4 +1,4 @@
-WaveBench 1.1 · 射频网络实验台
+WaveBench 1.2 · 射频网络实验台
 
 解压后用 Microsoft Edge 打开 WaveBench.html。无需安装程序，也无需联网。
 界面右上角可切换中英文。所有内置数据均为仿真示例。
@@ -12,12 +12,26 @@ WaveBench 1.1 · 射频网络实验台
 5. 拖入自己的 .s1p、.s2p 或 .ts 文件。支持完整矩阵、相同实参考阻抗的 S 参数。
 6. 导出 JSON 前请检查其中的原始文件名。载入新文件将清空撤销历史。
 
-examples 目录中有 11 份仿真文件。
+两个量测实验
+1. 载入「带夹具的滤波器」，选择「不确定度」，等待 8,192 次计算完成。
+   查看 2450 MHz 处去嵌后的 S21，比较绿色误差椭圆与非线性抽样。
+   展开输出相关矩阵并点选单元格。输入误差为教学假设。
+2. 载入「重复扫频 · 12 次」。用 4,096 次整条扫频重抽估计判定敏感性。
+   展开最差位置与逐条留一检查。点「均值误差椭圆」检查当前频标的均值误差。
+   导入 3–8 份扫频后，可选择「精确枚举」。重抽样通过比例不能代表良率。
+
+examples 目录中有 37 份扫频仿真文件与 4 份误差配置。
 filter.s2p 是独立的带通滤波器。fixture-raw.s2p 是带夹具的总网络，搭配
 fixture-left.s2p 和 fixture-right.s2p 使用，去嵌后与 filter.s2p 对照。
 osl-raw.s1p 是受误差影响的负载，搭配 osl-open.s1p、osl-short.s1p 和
 osl-load.s1p 校准，然后与 antenna.s1p 对照。cable.s1p 用于回波实验。
 coil.s2p 用于检验电感模型。所有示例均为合成数据，不能代表实物验收结果。
+
+repeat 目录中的 12 份文件可以一起载入。另一组 repeat-raw 含有夹具，
+可对其均值应用 repeat-left.s2p 和 repeat-right.s2p，再查看「不确定度」。
+uncertainty-fixtures.json 是两侧夹具的附加配置示例。
+uncertainty.json 适用于双夹具示例，
+uncertainty-direct.json 适用于直接测量，uncertainty-ri.json 是单端口协方差示例。
 
 WaveBench · Getting started
 
@@ -25,8 +39,13 @@ Extract the ZIP and open WaveBench.html in Microsoft Edge. Select EN.
 Choose Filter with fixtures and click De-embed. At 2450 MHz, S21 changes
 from −2.63 dB to −1.07 dB. The dashed overlay retains the original.
 Choose Two cable echoes, select P2 and press Keep gate. Use Undo to restore both peaks.
+Open Uncertainty for the fixture model. Compare the 95% ellipse to the simulated deviations.
+Choose Twelve repeated sweeps for a whole-sweep bootstrap and leave-one-out diagnostics.
+Exact enumeration is available for 3–8 traces. The pass fraction cannot estimate production yield.
+Use repeat-raw with repeat-left.s2p and repeat-right.s2p for de-embedding the mean.
 All examples are synthetic. JSON reports include input names.
 The app works offline. The optional project and manual links are online.
 
 https://github.com/7w0nder5/014-wavebench
 https://github.com/7w0nder5/014-wavebench/blob/main/docs/lab.md
+https://github.com/7w0nder5/014-wavebench/blob/main/docs/metrology.md

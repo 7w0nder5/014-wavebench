@@ -1,0 +1,9 @@
+{
+  "receiverRms": 0,
+  "leftRms": 0.0007,
+  "rightRms": 0.0007,
+  "iqCorrelation": 0,
+  "networkCorrelation": 0,
+  "trials": 8192,
+  "seed": 14
+}

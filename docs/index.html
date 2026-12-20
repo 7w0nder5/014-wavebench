@@ -163,6 +163,102 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
  #values>div:last-child{grid-column:1/-1}.value{font-size:17px}.row label{flex-basis:43%}
 }
 @media(max-width:365px){.brand svg{display:none}.seg button{font-size:11px}.top{gap:3px}.graph{padding:12px}.actions select{max-width:43%}}
+/* Pointwise uncertainty, with equal physical scales on both plot axes. */
+#lesson .bar,.ucTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ucTop{justify-content:space-between;padding-bottom:14px;border-bottom:1px solid var(--edge)}
+.ucTop h3,.ucMetrics h3{font-size:16px;margin:0}
+.ucTop p,.ucTop .row{margin:2px 0}
+.ucTop button,.ucControls button{font-size:13px}
+#ucInputs label,.ucControls label{max-width:194px}
+#ucStatus,#ucError{min-height:0;overflow-wrap:anywhere;font-size:13px}
+#ucError:not(:empty),#ucCustom:not([hidden]){margin-top:12px}
+.ucSplit{margin-top:15px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);gap:28px}
+.ucFigure{border-radius:12px;padding:14px 16px;background:var(--bg);border:1px solid var(--edge);min-width:0}
+.ucFigure .bar{flex-wrap:wrap}
+.ucFigure .canvas{height:340px;margin:8px 0}
+#ucPlot{cursor:default}
+.ucLegend{color:var(--blue);display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px;font-size:12px}
+#ucPreview{text-align:center;font-size:12px}
+.ucMetrics{padding:9px 0;min-width:0}
+.ucMetrics .bar{flex-wrap:wrap;gap:6px}
+.ucCompare{margin:10px 0 12px}
+.ucCompare>div{display:grid;grid-template-columns:0.75fr 1fr 1fr;gap:8px;align-items:center;border-bottom:1px solid var(--edge);padding:9px 0}
+.ucCompare span,.ucCompare>div:first-child strong{color:var(--muted)}
+.ucCompare strong,.ucCapsule,.ucSource span:last-child,#ucAt{font:14px/1.5 var(--mono)}
+.ucCompare strong{color:var(--green)}
+.ucCompare strong:last-child{color:var(--blue)}
+.ucCapsule{background:#192830;padding:10px 12px;border-radius:8px;overflow-wrap:anywhere;color:var(--muted)}
+.ucCapsule b{color:var(--ink)}
+#ucWarnings{color:var(--gold);margin:7px 0 17px}
+.ucSource{display:grid;grid-template-columns:80px 1fr 102px;align-items:center;gap:12px;margin:9px 0}
+.ucSource>div{height:6px;border-radius:6px;background:#22343e;overflow:hidden}
+.ucSource b{display:block;height:100%;background:var(--green);border-radius:6px}
+.ucSource .subtract{background:var(--gold)}
+.ucSource span:last-child{text-align:right}
+.ucNotes summary{color:var(--muted);cursor:pointer}
+.ucNotes{margin-top:14px}
+@media(max-width:1040px){
+ .ucSplit{gap:16px}
+ .ucCompare strong,.ucCapsule{font-size:12px}
+ .ucCompare>div{grid-template-columns:.64fr 1fr 1fr}
+ nav{gap:12px;padding:0 14px}
+}
+@media(max-width:890px){
+ .ucSplit{grid-template-columns:1fr;gap:5px}
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
+ nav button{font-size:13px;padding:9px 0;border:0;border-radius:6px}
+ nav button[aria-pressed=true]{background:#163733}
+}
+@media(max-width:580px){
+ .ucFigure{padding:12px 9px}.ucFigure .canvas{height:288px}
+ .ucMetrics h3,.ucTop h3{font-size:15px}
+ .ucTop button,#lesson button{font-size:12px;padding:6px 9px}
+ .ucCompare>div{grid-template-columns:.7fr 1fr 1fr;gap:5px}
+ .ucCompare strong{overflow-wrap:anywhere;font-size:12px}
+ .ucSource{grid-template-columns:65px 1fr 82px;gap:8px}
+ .ucSource span:last-child{font-size:12px}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ nav button{font-size:clamp(11px,3.1vw,13px)}
+ nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ nav button{grid-column:span 2}
+ nav button:nth-last-child(-n+2){grid-column:span 3}
+}
+.repeatStats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0;padding:12px 16px;background:var(--bg);border-radius:10px}
+#repeatMarker{font-size:13px;color:var(--muted)}
+#repeatMarker>strong{color:var(--green)}
+.repeatRms{display:flex;gap:5px 16px;flex-wrap:wrap;margin-top:6px}
+.repeatRms span{font:13px/1.6 var(--mono)}
+.repeatRms b{color:var(--ink)}
+.repeatStats .row{margin:0}
+.bootResult{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:center;margin:16px 0 0}
+.bootChart{border-radius:10px;padding:16px 20px;background:var(--bg)}
+.bootLegend,.bootNumbers span{font-size:13px;color:var(--muted)}
+.bootBars{display:flex;align-items:end;gap:3px;height:154px;margin:28px 0 8px;position:relative;border-bottom:1px solid #45606a;background:repeating-linear-gradient(0deg,transparent 0,transparent 37px,#243239 38px,transparent 39px)}
+.bootBars>div{flex:1;border-radius:3px 3px 0 0}
+.bootBars .positive{background:var(--green)}
+.bootBars .negative{background:#d68875}
+.bootBars .mixed{background:var(--gold)}
+.bootBars span{position:absolute;top:-12px;height:calc(100% + 12px);white-space:nowrap;border-left:1px dashed #c2d8db;text-indent:-13px;color:var(--ink);font:13px/0 var(--mono)}
+.bootNumbers>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--edge);padding:8px 0}
+.bootNumbers strong,.bootNumbers strong span{font:600 14px/1.5 var(--mono)}
+.bootNumbers span.bad{color:var(--red)}.bootNumbers span.good{color:var(--green)}
+.bootNumbers button{margin-top:12px}
+#repeatDiagnostics summary{font-size:14px;line-height:1.65}
+#repeatDiagnostics td{font:13px/1.5 var(--mono)}
+#repeatInfluence td:first-child{max-width:240px;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:891px) and (max-width:1120px){nav{gap:9px;padding:0 12px}nav button{font-size:13px}}
+@media(max-width:900px){.bootResult{grid-template-columns:1fr;gap:12px}}
+@media(max-width:480px){.repeatStats{padding:12px}.repeatStats .row{gap:6px}.repeatStats button{font-size:12px;padding:6px 8px}.bootBars{gap:2px}}
+.ucMatrixPanel{margin-top:14px;padding:13px 15px;background:var(--bg);border-radius:10px}
+.ucMatrixPanel summary{cursor:pointer;font-weight:600}
+#ucMap{padding:8px 0;max-width:100%}
+#ucMap table{min-width:0;table-layout:fixed;border-spacing:3px;border-collapse:separate;font:12px var(--mono)}
+#ucMap td,#ucMap th{text-align:center;border:0;padding:0;min-width:60px}
+#ucMap th{height:27px}
+#ucMap button{width:100%;border-color:transparent;font:13px var(--mono);padding:8px 2px}
+#ucMap button:hover,#ucMap button:focus-visible{outline:1px solid var(--green);outline-offset:0;color:var(--ink)}
+#ucReadout{color:var(--green);font:13px/1.55 var(--mono)}
+@media(max-width:680px){#ucMap table{table-layout:auto;width:100%}#ucMap th:first-child{position:sticky;left:0;background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -240,11 +336,13 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
       <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
       <button data-tab="filter" data-en="Filter design">滤波器设计</button>
       <button data-tab="extract" data-en="Inductor fit">电感建模</button>
+      <button data-tab="uncertainty" data-en="Uncertainty">不确定度</button>
+      <button data-tab="repeat" data-en="Repeatability">重复扫频</button>
     </nav>
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>
   </section>
-  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.1</span></footer>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.2</span></footer>
 </main>
 <dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
 <script type="module">// src/complex
@@ -1418,6 +1516,650 @@ function extractCoil(net, lastFitHz) {
   return {model,report:{lastFitHz,parameters,baseline,pi:metrics(model),rl:metrics(simple)}}
 }
 
+// src/covariance
+
+const vector = n => Array(n).fill(0)
+const matrix = (rows,cols) => Array.from({length:rows},()=>vector(cols))
+const z95 = 1.959963984540054
+const chi95 = -2*Math.log(0.05)
+const degrees = 180/Math.PI
+const corrTolerance = 1e-12
+
+function uncertaintyInput(measured,left,right) {
+  check(measured.ports === 1 || measured.ports === 2,'Expected a one- or two-port network')
+  if (left) compatible(measured,left)
+  if (right) {
+    check(left && measured.ports === 2,'Right fixture needs a left fixture and a two-port DUT')
+    compatible(measured,right)
+  }
+  const sources = [{name:'measured',net:measured}]
+  if (left) sources.push({name:'left',net:left})
+  if (right) sources.push({name:'right',net:right})
+  const terms = sources.flatMap(({name,net}) => channels.slice(0,net.ports**2).map(
+    channel => ({name,channel})))
+  const basis = terms.flatMap(({name,channel}) => ['re','im'].map(part => [name,channel,part].join('.')))
+  return {sources,terms,basis,outputCount:measured.ports**2}
+}
+
+// Factor a covariance via complete diagonal pivoting on its correlation
+// matrix. Zero-variance dimensions must have exactly zero covariance.
+function covarianceFactor(cov,n) {
+  check(Array.isArray(cov) && cov.length === n && cov.every(row => Array.isArray(row) &&
+    row.length === n && row.every(Number.isFinite)),'Expected a finite '+n+' × '+n+' covariance matrix')
+  const std = cov.map((row,i) => {
+    check(row[i] >= 0,'Variance must be nonnegative')
+    return Math.sqrt(row[i])
+  })
+  const residual = matrix(n,n), factor = matrix(n,n)
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+    const v = cov[i][j]
+    check(v === cov[j][i],'Covariance must be symmetric')
+    if (!std[i] || !std[j]) {
+      check(v === 0,'Zero variance requires a zero row and column')
+      continue
+    }
+    const value = i === j ? 1 : v/std[i]/std[j]
+    check(Math.abs(value) <= 1+corrTolerance,'Invalid covariance correlation')
+    residual[i][j] = residual[j][i] = value
+  }
+  let rank = 0, discarded = 0
+  for (; rank < n; rank++) {
+    let pivot = 0
+    for (let i = 1; i < n; i++) if (residual[i][i] > residual[pivot][pivot]) pivot = i
+    const d = residual[pivot][pivot]
+    if (d <= corrTolerance) {
+      for (const row of residual) for (const x of row) discarded = Math.max(discarded,Math.abs(x))
+      check(discarded <= corrTolerance,'Covariance must be positive semidefinite')
+      break
+    }
+    for (let i = 0; i < n; i++) factor[i][rank] = residual[i][pivot]/Math.sqrt(d)
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+      const v = i === pivot || j === pivot ? 0 : residual[i][j]-factor[i][rank]*factor[j][rank]
+      residual[i][j] = residual[j][i] = v
+    }
+  }
+  return {rank,discarded,factor:factor.map((row,i) => row.slice(0,rank).map(x => x*std[i]))}
+}
+
+function uncertaintyModel(input, spec) {
+  check(spec && typeof spec === 'object' && !Array.isArray(spec),'Expected a JSON object')
+  const {basis,terms,sources} = input
+  const custom = Object.hasOwn(spec,'covariance')
+  const required = custom ? ['units','basis','covariance'] :
+    ['receiverRms','leftRms','rightRms','iqCorrelation','networkCorrelation']
+  for (const key of Object.keys(spec)) check(required.includes(key) || ['seed','trials'].includes(key),
+    'Unexpected uncertainty field: '+key)
+  for (const key of required) check(Object.hasOwn(spec,key),'Missing field: '+key)
+  const {seed=14,trials=4096} = spec
+  check(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff,'Seed must be a 32-bit unsigned integer')
+  check(Number.isInteger(trials) && (trials === 0 || (trials >= 128 && trials <= 131072)),
+    'Use 0 or 128–131072 trials')
+  const n = basis.length
+  let covariance
+  if (custom) {
+    check(spec.units === 'linear-ri','Covariance units must be linear-ri')
+    check(Array.isArray(spec.basis) && spec.basis.length === n &&
+      basis.every((b,i) => b === spec.basis[i]),'Covariance basis or order does not match the input')
+    covariance = spec.covariance
+  } else {
+    const {receiverRms,leftRms,rightRms,iqCorrelation,networkCorrelation} = spec
+    const levels = {measured:receiverRms,left:leftRms,right:rightRms}
+    check(Object.values(levels).every(x => Number.isFinite(x) && x >= 0 && x <= 1),
+      'Use linear complex RMS values in [0,1]')
+    check((sources.length >= 2 || leftRms === 0) && (sources.length === 3 || rightRms === 0),
+      'Set missing fixture RMS levels to zero')
+    const minCorr = sources.length === 3 ? -0.5 : -1
+    check(Number.isFinite(iqCorrelation) && Math.abs(iqCorrelation) <= 1 &&
+      Number.isFinite(networkCorrelation) && networkCorrelation >= minCorr && networkCorrelation <= 1 &&
+      (sources.length > 1 || networkCorrelation === 0),'Invalid I/Q or network correlation')
+    covariance = matrix(n,n)
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+      const a = terms[i>>1], b = terms[j>>1]
+      if (a.channel !== b.channel) continue
+      covariance[i][j] = covariance[j][i] = levels[a.name]*levels[b.name]/2 *
+        (a.name === b.name ? 1 : networkCorrelation) * ((i&1) === (j&1) ? 1 : iqCorrelation)
+    }
+  }
+  const {factor,rank,discarded} = covarianceFactor(covariance,n)
+  return {input,spec:{...spec,seed,trials},seed,trials,covariance,factor,rank,discarded}
+}
+
+function solveSample(values,outputCount) {
+  let dut = values.slice(0,outputCount)
+  if (values.length > outputCount) dut = strip(values.slice(outputCount,outputCount+4),dut)
+  if (values.length > outputCount+4) dut = flip(strip(flip(values.slice(outputCount+4)),flip(dut)))
+  check(dut.every(z => abs(z) <= 1e9),'Output outside supported S range')
+  return dut
+}
+
+// The first block is always the receiver. The repeat estimate describes
+// the complex mean at one frequency, independent of the extra error model.
+function withRepeatCovariance(extra,point) {
+  const {input,covariance,seed,trials} = extra
+  const measured = point.covariance
+  const width = 2*input.outputCount
+  check(measured.length === width && measured.every(row => row.length === width),
+    'Repeat covariance dimension mismatch')
+  const combined = covariance.map((row,i) => row.map((v,j) =>
+    i < width && j < width ? v+measured[i][j] : v))
+  const result = uncertaintyModel(input,{units:'linear-ri',basis:input.basis,covariance:combined,seed,trials})
+  return {...result,additional:extra.spec,repeats:point}
+}
+
+// Differentiate the rational inverse in one complex direction, including
+// changes in the fixture. The two-port order is S11, S21, S12, S22.
+function stripTangent([a,c,b,d],[u,w,v,x],out,[da,dc,db,dd],[du,dw,dv,dx]) {
+  const delta = sub(u,a), change = sub(du,da)
+  const denominator = add(mul(b,c),mul(d,delta))
+  const derivative = add(add(mul(db,c),mul(b,dc)),add(mul(dd,delta),mul(d,change)))
+  const quotient = (top,result) => div(sub(top,mul(result,derivative)),denominator)
+  const r = quotient(change,out[0])
+  if (!w) return [r]
+  const t21 = quotient(add(mul(dw,b),mul(w,db)),out[1])
+  const t12 = quotient(add(mul(dv,c),mul(v,dc)),out[2])
+  const product = add(mul(add(mul(dw,v),mul(w,dv)),d),mul(mul(w,v),dd))
+  return [r,t21,t12,sub(dx,quotient(product,sub(x,out[3])))]
+}
+
+function responseJacobian(values,outputCount) {
+  const raw = values.slice(0,outputCount)
+  const left = values.length > outputCount ? values.slice(outputCount,outputCount+4) : null
+  const right = values.length > outputCount+4 ? flip(values.slice(outputCount+4)) : null
+  const mid = left ? strip(left,raw) : raw
+  const end = right ? strip(right,flip(mid)) : null
+  const nominal = right ? flip(end) : mid
+  check(nominal.every(z => abs(z) <= 1e9),'Output outside supported S range')
+  const jacobian = matrix(2*outputCount,2*values.length)
+  for (let i = 0; i < values.length; i++) {
+    const direction = Array(values.length).fill(zero)
+    direction[i] = one
+    const dm = direction.slice(0,outputCount)
+    let dz = left ? stripTangent(left,raw,mid,direction.slice(outputCount,outputCount+4),dm) : dm
+    if (right) dz = flip(stripTangent(right,flip(mid),end,flip(direction.slice(outputCount+4)),flip(dz)))
+    dz.forEach(([a,b],j) => {
+      jacobian[2*j][2*i] = jacobian[2*j+1][2*i+1] = a
+      jacobian[2*j][2*i+1] = -b
+      jacobian[2*j+1][2*i] = b
+    })
+  }
+  return {nominal,jacobian}
+}
+
+function projected(row,factor,rank) {
+  const result = vector(rank)
+  for (let i = 0; i < row.length; i++) if (row[i] !== 0) {
+    for (let j = 0; j < rank; j++) result[j] += row[i]*factor[i][j]
+  }
+  return result
+}
+
+function dotProduct(a,b) {
+  let sum = 0
+  for (let i = 0; i < a.length; i++) sum += a[i]*b[i]
+  return sum
+}
+
+function covarianceCorrelation(matrix,i,j) {
+  const a = matrix[i][i], b = matrix[j][j]
+  if (!a || !b) return null
+  if (i === j) return 1
+  return Math.max(-1,Math.min(1,matrix[i][j]/Math.sqrt(a)/Math.sqrt(b)))
+}
+
+function termUncertainty(nominal,j,outputCovariance) {
+  const xx = outputCovariance[2*j][2*j], yy = outputCovariance[2*j+1][2*j+1]
+  const xy = outputCovariance[2*j][2*j+1]
+  const total = xx+yy
+  check(Number.isFinite(total),'Output variance exceeds numeric range')
+  const rms = Math.sqrt(total)
+  const major = total/2+Math.hypot((xx-yy)/2,xy)
+  // Divide before multiplying to preserve very small covariance matrices.
+  const minor = major ? Math.max(0,(xx/major)*yy-(xy/major)*xy) : 0
+  const rank = !major ? 0 : minor <= major*corrTolerance ? 1 : 2
+  const angle = Math.atan2(xy,(xx-yy)/2)/2
+  const ellipse95 = {rank,angleDeg:angle*degrees,major:Math.sqrt(major)*(rank === 2 ? Math.sqrt(chi95) : z95),
+    minor:rank === 2 ? Math.sqrt(minor)*Math.sqrt(chi95) : 0}
+  const [x,y] = nominal, r = abs(nominal)
+  const safe = r > Math.max(1e-12,4*rms)
+  const along = (a,b) => Math.sqrt(Math.max(0,(a/r)**2*xx+2*(a/r)*(b/r)*xy+(b/r)**2*yy))/r
+  const levelDb = r ? 20*Math.log10(r) : null
+  const phaseDeg = safe ? Math.atan2(y,x)*degrees : null
+  const sigmaDb = safe ? 20/Math.LN10*along(x,y) : null
+  const sigmaDeg = safe ? degrees*along(-y,x) : null
+  const interval = (mean,sigma) => safe ? [mean-z95*sigma,mean+z95*sigma] : null
+  return {channel:channels[j],nominal,rms,covariance:[[xx,xy],[xy,yy]],
+    correlation:covarianceCorrelation(outputCovariance,2*j,2*j+1),ellipse95,
+    levelDb,phaseDeg,sigmaDb,sigmaDeg,db95:interval(levelDb,sigmaDb),phase95:interval(phaseDeg,sigmaDeg)}
+}
+
+function linearUncertainty(model,index) {
+  const {input,factor,rank,covariance} = model
+  const {sources,outputCount} = input
+  const point = sources[0].net.points[index]
+  check(Number.isInteger(index) && point,'Select a measured sample')
+  if (model.repeats) {
+    const repeat = model.repeats
+    check(point.f === repeat.frequencyHz && repeat.terms.length === point.s.length &&
+      repeat.terms.every((t,j)=>t.nominal.every((x,k)=>x === point.s[j][k])),
+      'Repeat covariance belongs to a different frequency or mean')
+  }
+  const values = sources.flatMap(s => s.net.points[index].s)
+  const {nominal,jacobian} = responseJacobian(values,outputCount)
+  const rows = jacobian.map(row => projected(row,factor,rank))
+  const outputCovariance = rows.map(a => rows.map(b => dotProduct(a,b)))
+  check(outputCovariance.every(row => row.every(Number.isFinite)),'Nonfinite propagated covariance')
+  const terms = nominal.map((z,j) => {
+    const result = termUncertainty(z,j,outputCovariance)
+    let offset = 0, cross = 0
+    const variance = {}
+    for (const {name,net} of sources) {
+      const end = offset+2*net.ports**2
+      let sum = 0
+      for (let i = offset; i < end; i++) for (let k = offset; k < end; k++) {
+        sum += covariance[i][k]*(jacobian[2*j][i]*jacobian[2*j][k]+jacobian[2*j+1][i]*jacobian[2*j+1][k])
+      }
+      for (let i = offset; i < end; i++) for (let k = 0; k < offset; k++) {
+        cross += 2*covariance[i][k]*(jacobian[2*j][i]*jacobian[2*j][k]+jacobian[2*j+1][i]*jacobian[2*j+1][k])
+      }
+      check(Number.isFinite(sum) && Number.isFinite(cross),'Variance contribution exceeds numeric range')
+      variance[name] = Math.max(0,sum)
+      offset = end
+    }
+    variance.cross = cross
+    return {...result,variance}
+  })
+  return {frequencyHz:point.f,values,nominal,jacobian,outputCovariance,terms}
+}
+
+// src/uncertainty
+
+// A reproducible simulation stream. The two Box–Muller outputs are both used.
+function unitStream(seed) {
+  return () => {
+    seed = (seed+0x6D2B79F5) >>> 0
+    let z = Math.imul(seed ^ (seed >>> 15),seed | 1)
+    z ^= z + Math.imul(z ^ (z >>> 7),z | 61)
+    return (((z ^ (z >>> 14)) >>> 0)+0.5)/4294967296
+  }
+}
+
+function normalStream(seed) {
+  let spare = null
+  const uniform = unitStream(seed)
+  return () => {
+    if (spare !== null) { const v = spare; spare = null; return v }
+    const radius = Math.sqrt(-2*Math.log(uniform()))
+    const angle = tau*uniform()
+    spare = radius*Math.sin(angle)
+    return radius*Math.cos(angle)
+  }
+}
+
+function empirical95(samples) {
+  if (!samples.length) return null
+  samples.sort((a,b)=>a-b)
+  const quantile = p => {
+    const x = p*(samples.length-1), lo = Math.floor(x), hi = Math.ceil(x)
+    return samples[lo]+(x-lo)*(samples[hi]-samples[lo])
+  }
+  return [quantile(.025),quantile(.5),quantile(.975)]
+}
+
+function coverageInterval(k,n) {
+  const z = 1.959963984540054
+  const p = k/n, d = 1+z*z/n
+  const center = (p+z*z/(2*n))/d
+  const radius = z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/d
+  return [Math.max(0,center-radius),Math.min(1,center+radius)]
+}
+
+function inEllipse(dx,dy,ellipse,amplitude) {
+  const {angleDeg,rank,major,minor} = ellipse
+  const angle = angleDeg*Math.PI/180
+  const x = dx*Math.cos(angle)+dy*Math.sin(angle)
+  const y = -dx*Math.sin(angle)+dy*Math.cos(angle)
+  const tolerance = 64*Number.EPSILON*Math.max(amplitude,major,1)
+  if (!rank) return Math.hypot(dx,dy) <= tolerance
+  if (rank === 1) return Math.abs(x) <= major && Math.abs(y) <= tolerance
+  return (x/major)**2+(y/minor)**2 <= 1
+}
+
+// The iterator permits a browser to yield and cancel between chunks. The CLI
+// consumes exactly the same sequence of random inputs without a drawing loop.
+function *simulateUncertainty(model,linear,previewCount = 0) {
+  const {seed,trials,factor,rank} = model
+  const {values,terms} = linear
+  const state = terms.map(() => ({squared:0,covered:0,re:0,im:0,levels:[],phase:[],cloud:[]}))
+  const normal = normalStream(seed)
+  const delta = new Float64Array(rank)
+  let rejected = 0
+  const reasons = new Map()
+  for (let trial = 0; trial < trials; trial++) {
+    if (trial && trial%512 === 0) yield trial
+    for (let i = 0; i < rank; i++) delta[i] = normal()
+    const draw = values.map(([x,y],i) => {
+      const a = factor[2*i], b = factor[2*i+1]
+      for (let k = 0; k < rank; k++) { x += a[k]*delta[k]; y += b[k]*delta[k] }
+      return [x,y]
+    })
+    let output
+    try { output = solveSample(draw,terms.length) }
+    catch (err) {
+      if (!(err instanceof Error) || !['Fixture transmission below −100 dB','Unstable fixture inversion',
+        'Singular or ill-conditioned complex division','Output outside supported S range'].includes(err.message)) throw err
+      rejected++
+      reasons.set(err.message,(reasons.get(err.message) || 0)+1)
+      continue
+    }
+    output.forEach((z,j) => {
+      const t = terms[j], s = state[j]
+      const dx = z[0]-t.nominal[0], dy = z[1]-t.nominal[1]
+      s.squared += dx*dx+dy*dy
+      s.re += dx
+      s.im += dy
+      if (inEllipse(dx,dy,t.ellipse95,abs(t.nominal))) s.covered++
+      const r = abs(z)
+      if (r > 0) s.levels.push(20*Math.log10(r))
+      if (r > 0 && t.phaseDeg !== null) {
+        const diff = Math.atan2(z[1],z[0])*180/Math.PI-t.phaseDeg
+        s.phase.push(t.phaseDeg+(diff+540)%360-180)
+      }
+      if (s.cloud.length < previewCount) s.cloud.push(z)
+    })
+  }
+  const n = trials-rejected
+  const statistics = state.map((s,j) => {
+    if (!n) return null
+    const rms = Math.sqrt(s.squared/n)
+    return {channel:terms[j].channel,meanShift:[s.re/n,s.im/n],rms,
+      coverage:s.covered/n,coverageWilson95:coverageInterval(s.covered,n),
+      relativeRmsDifference:terms[j].rms ? rms/terms[j].rms-1 : null,
+      dbQuantiles:s.levels.length === n ? empirical95(s.levels) : null,
+      phaseQuantiles:s.phase.length === n ? empirical95(s.phase) : null}
+  })
+  return {simulation:{seed,trials,accepted:n,rejected,reasons:Object.fromEntries(reasons),terms:statistics},
+    clouds:state.map(s => s.cloud)}
+}
+
+function uncertaintyReport(model,linear,simulation = null) {
+  const {input,rank,covariance,discarded,spec} = model
+  const {frequencyHz,values,jacobian,outputCovariance,terms} = linear
+  return {method:'pointwise Gaussian RI',confidenceMass:.95,units:'linear-ri',frequencyHz,
+    ...(model.repeats ? {repeats:model.repeats,additionalConfig:model.additional} : {}),
+    z0:input.sources[0].net.z0,basis:input.basis,outputBasis:terms.flatMap(t=>['re','im'].map(part=>'output.'+t.channel+'.'+part)),
+    nominalInput:values.flat(),config:spec,covariance,rank,maxDiscardedCorrelation:discarded,
+    jacobian,outputCovariance,outputCorrelation:outputCovariance.map((row,i) =>
+      row.map((_,j)=>covarianceCorrelation(outputCovariance,i,j))),terms,simulation}
+}
+
+function analyzeUncertainty(model,index) {
+  const linear = linearUncertainty(model,index)
+  let simulation = null
+  if (model.trials) {
+    const run = simulateUncertainty(model,linear)
+    let result = run.next()
+    while (!result.done) result = run.next()
+    simulation = result.value.simulation
+  }
+  return uncertaintyReport(model,linear,simulation)
+}
+
+function uncertaintyHeader(model) {
+  return ['Hz',...channels.slice(0,model.input.outputCount).flatMap(c =>
+    ['rms','uRe','uIm','covReIm','sigmaDb','sigmaDeg','ellipse95Major','ellipse95Minor','angleDeg'].map(k=>c+'_'+k))].join(',')
+}
+
+function uncertaintyRow(model,index) {
+  const {frequencyHz,terms} = linearUncertainty(model,index)
+  return [frequencyHz,...terms.flatMap(t => [t.rms,Math.sqrt(t.covariance[0][0]),Math.sqrt(t.covariance[1][1]),
+    t.covariance[0][1],t.sigmaDb,t.sigmaDeg,t.ellipse95.major,t.ellipse95.minor,t.ellipse95.angleDeg])].join(',')
+}
+
+function uncertaintyCsv(model) {
+  const rows = [uncertaintyHeader(model)]
+  for (let i = 0; i < model.input.sources[0].net.points.length; i++) {
+    try { rows.push(uncertaintyRow(model,i)) }
+    catch (err) { throw new Error(model.input.sources[0].net.points[i].f+' Hz · '+err.message) }
+  }
+  return rows.join('\n')+'\n'
+}
+
+// src/repeat
+
+const repeatLimit = 400004
+
+// Recompute from retained traces, even when one discarded trace dominates
+// the sum. Subtracting that trace from n * mean would lose small signals.
+function complexMean(sweeps,i,j,skip = -1) {
+  let x = 0, y = 0, count = 0
+  for (let k = 0; k < sweeps.length; k++) {
+    if (k === skip) continue
+    const z = sweeps[k].points[i].s[j]
+    count++
+    x += (z[0]-x)/count
+    y += (z[1]-y)/count
+  }
+  return [x,y]
+}
+
+function repeatSet(sweeps) {
+  const n = sweeps.length
+  check(n >= 3 && n <= 64,'Choose 3–64 repeated sweeps')
+  const first = sweeps[0]
+  check(first.points.length*n <= repeatLimit,'Repeated sweeps exceed 400004 total frequency samples')
+  for (const net of sweeps.slice(1)) {
+    check(net.ports === first.ports && net.z0 === first.z0,'Port counts and references must match')
+    check(net.points.length === first.points.length &&
+      first.points.every((p,i) => p.f === net.points[i].f),'Frequency grids must match exactly')
+  }
+  // Online mean in linear RI. Identical input sweeps stay bitwise identical.
+  const mean = transform(first,(s,f,i) => s.map((_,j) => complexMean(sweeps,i,j)))
+  return {sweeps,mean:{...mean,name:'Mean · '+n+' sweeps'},n}
+}
+
+// Type A standard uncertainty for the mean of independent replicate
+// measurements. Keep cross-channel and I/Q covariances at this frequency.
+function repeatPoint(group,index) {
+  const {mean,sweeps,n} = group
+  const p = mean.points[index]
+  check(Number.isInteger(index) && p,'Select a measured sample')
+  const center = p.s.flat()
+  const scatter = center.map(() => Array(center.length).fill(0))
+  for (const net of sweeps) {
+    const delta = net.points[index].s.flat().map((x,i)=>x-center[i])
+    for (let i = 0; i < center.length; i++) for (let j = 0; j <= i; j++) {
+      scatter[i][j] += delta[i]*delta[j]
+    }
+  }
+  const sampleCovariance = scatter.map((row,i) => row.map((v,j) => (j <= i ? v : scatter[j][i])/(n-1)))
+  const covariance = sampleCovariance.map(row => row.map(x=>x/n))
+  const terms = p.s.map((nominal,j) => {
+    const rms = Math.sqrt(sampleCovariance[2*j][2*j]+sampleCovariance[2*j+1][2*j+1])
+    return {channel:channels[j],nominal,sampleRms:rms,meanRms:rms/Math.sqrt(n)}
+  })
+  return {n,frequencyHz:p.f,sampleCovariance,covariance,terms}
+}
+
+// Break exact ties by lowest frequency and then by S11 before S21.
+function leaveOneOut(group,nominal,first,last) {
+  const {sweeps,mean} = group
+  return sweeps.map((_,k) => {
+    let marginDb = Infinity, frequencyHz, channel
+    for (let i = first; i < last; i++) {
+      const rl = nominal.s11MaxDb-level(complexMean(sweeps,i,0,k))
+      const il = mean.ports === 2 ? level(complexMean(sweeps,i,1,k))-nominal.s21MinDb : Infinity
+      if (Math.min(rl,il) < marginDb) {
+        marginDb = Math.min(rl,il)
+        frequencyHz = mean.points[i].f
+        channel = rl <= il ? 'S11' : 'S21'
+      }
+    }
+    const pass = marginDb >= 0
+    return {omitted:k+1,frequencyHz,channel,marginDb,changeDb:marginDb-nominal.worstMarginDb.value,
+      pass,flipped:pass !== nominal.pass}
+  })
+}
+
+// Enumerate count vectors, with one multinomial weight for all permutations.
+// n <= 8 keeps both factorials and all n**n counts exact in binary64.
+function exactDesign(n) {
+  check(n <= 8,'Exact bootstrap supports 3–8 sweeps')
+  const factorial = [1]
+  for (let i = 1; i < 2*n; i++) factorial.push(i*factorial[i-1])
+  const evaluations = factorial[2*n-1]/factorial[n]/factorial[n-1]
+  function* enumerate(weights,at=0,left=n,denominator=1) {
+    if (at === n-1) {
+      weights[at] = left
+      yield factorial[n]/(denominator*factorial[left])
+      return
+    }
+    for (let w = 0; w <= left; w++) {
+      weights[at] = w
+      yield* enumerate(weights,at+1,left-w,denominator*factorial[w])
+    }
+  }
+  return {evaluations,enumerate}
+}
+
+// Quantiles and counts equal those on the expanded list of ordered draws.
+// Store at most 6,435 entries for the exact eight-sweep distribution.
+function marginDistribution(margins,total) {
+  margins.sort((a,b)=>a.value-b.value)
+  const min = margins[0].value, max = margins.at(-1).value
+  const buckets = Array(max === min ? 1 : 30).fill(0)
+  let count = 0
+  for (const {value,weight} of margins) {
+    const j = max === min ? 0 : Math.floor((value-min)/(max-min)*buckets.length)
+    buckets[Math.min(j,buckets.length-1)] += weight
+    count += weight
+  }
+  check(count === total,'Bootstrap multiplicities do not sum to the expected count')
+  const at = rank => {
+    for (const {value,weight} of margins) {
+      if (rank < weight) return value
+      rank -= weight
+    }
+    throw new Error('Invalid margin rank')
+  }
+  const marginQuantilesDb = [.025,.5,.975].map(p => {
+    const x = p*(total-1), lo = Math.floor(x)
+    return at(lo)+(x-lo)*(at(Math.ceil(x))-at(lo))
+  })
+  return {marginQuantilesDb,histogram:{min,max,buckets}}
+}
+
+// Each replicate uses a single weight vector for all frequencies and terms.
+// This preserves within-sweep variation, including correlated shifts of edges.
+function *resampleBand(group,limits,trials,seed) {
+  const {mean,sweeps,n} = group
+  const design = trials === 'exact' ? exactDesign(n) : null
+  if (design) {
+    check(seed === undefined,'Exact bootstrap takes no seed')
+    trials = n**n
+  } else {
+    check(Number.isInteger(trials) && trials >= 128 && trials <= 65536,'Use 128–65536 bootstrap trials')
+    check(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff,'Invalid 32-bit seed')
+  }
+  const evaluations = design?.evaluations ?? trials
+  const nominal = screen(mean,limits)
+  check(n*nominal.samples*evaluations <= 30000000,'Reduce the band, replicate count or bootstrap trials')
+  const first = mean.points.findIndex(p=>p.f === nominal.firstHz)
+  const last = first+nominal.samples
+  const weights = new Uint16Array(n)
+  const exact = design?.enumerate(weights)
+  const uniform = design ? null : unitStream(seed)
+  const margins = []
+  const locations = new Map()
+  const two = mean.ports === 2
+  const chunk = Math.max(1,Math.floor(300000/(n*nominal.samples)))
+  let passes = 0
+  for (let t = 0; t < evaluations; t++) {
+    if (t && t%chunk === 0) yield t
+    const weight = exact ? exact.next().value : 1
+    if (!exact) {
+      weights.fill(0)
+      for (let draw = 0; draw < n; draw++) weights[Math.floor(uniform()*n)]++
+    }
+    let margin = Infinity, worst
+    for (let i = first; i < last; i++) {
+      let a = 0, b = 0, c = 0, d = 0, size = 0
+      for (let k = 0; k < n; k++) {
+        const w = weights[k]
+        if (!w) continue
+        const z = sweeps[k].points[i].s
+        if (!size) {
+          ;[a,b] = z[0]
+          if (two) [c,d] = z[1]
+          size = w
+          continue
+        }
+        size += w
+        a += (z[0][0]-a)*w/size
+        b += (z[0][1]-b)*w/size
+        if (two) {
+          c += (z[1][0]-c)*w/size
+          d += (z[1][1]-d)*w/size
+        }
+      }
+      const rl = limits.s11MaxDb-level([a,b])
+      const il = two ? level([c,d])-limits.s21MinDb : Infinity
+      if (Math.min(rl,il) < margin) {
+        margin = Math.min(rl,il)
+        worst = 2*i+(rl <= il ? 0 : 1)
+      }
+    }
+    check(Number.isFinite(margin),'Invalid margin')
+    margins.push({value:margin,weight})
+    if (margin >= 0) passes += weight
+    if (!locations.has(worst)) locations.set(worst,{frequencyHz:mean.points[worst>>1].f,
+      channel:channels[worst%2],count:0,failures:0})
+    const location = locations.get(worst)
+    location.count += weight
+    if (margin < 0) location.failures += weight
+  }
+  const worstLocations = [...locations.values()].sort((a,b) => b.count-a.count ||
+    a.frequencyHz-b.frequencyHz || channels.indexOf(a.channel)-channels.indexOf(b.channel))
+  const failureLocations = worstLocations.filter(r=>r.failures).sort((a,b)=>b.failures-a.failures)
+  return {method:'whole-sweep bootstrap of complex mean',sweeps:n,trials,seed:seed ?? null,nominal,passes,
+    mode:design ? 'exact' : 'sampled',evaluations,
+    worstLocations,failureLocations,leaveOneOut:leaveOneOut(group,nominal,first,last),
+    passFraction:passes/trials,...marginDistribution(margins,trials)}
+}
+
+function repeatReport(group,limits,trials,seed) {
+  const run = resampleBand(group,limits,trials,seed)
+  let output = run.next()
+  while (!output.done) output = run.next()
+  return output.value
+}
+
+function repeatCsv(group) {
+  const names = channels.slice(0,group.mean.ports**2)
+  const rows = [['Hz',...names.flatMap(c=>['meanRe','meanIm','sampleRms','meanRms'].map(k=>c+'_'+k))].join(',')]
+  for (let i = 0; i < group.mean.points.length; i++) {
+    const {frequencyHz,terms} = repeatPoint(group,i)
+    rows.push([frequencyHz,...terms.flatMap(t=>[...t.nominal,t.sampleRms,t.meanRms])].join(','))
+  }
+  return rows.join('\n')+'\n'
+}
+
+function repeatDemo() {
+  const {net} = filter()
+  const nominal = {...net,points:net.points.slice(220,281)}
+  const normal = normalStream(14013)
+  const sweeps = Array.from({length:12},(_,k) => {
+    const delay = normal()*2e-12, gainDb = .09*normal()
+    const offset = [normal()*.0015,normal()*.0015]
+    const noisy = transform(nominal,(s,f) => s.map(z => {
+      const drift = polar(10**(gainDb/20),-tau*f*delay)
+      const noise = [normal()*.0007,normal()*.0007]
+      return add(add(mul(z,drift),offset),noise)
+    }))
+    return {...noisy,name:'sweep-'+String(k+1).padStart(2,'0')+'.s2p'}
+  })
+  return repeatSet(sweeps)
+}
+
 // web/plots
 
 const ink = ['#62e4c2','#ffb672','#b296fc','#83baff']
@@ -1758,6 +2500,590 @@ function gainPlot(canvas, net, gains, index, limit) {
   return {invert:px => invert(px)*scale,mark}
 }
 
+// web/ellipse
+
+// Both axes use the same RI scale. Limit the viewport to protect the nominal
+// ellipse from extreme tails, and return the count of clipped preview points.
+function ellipsePlot(canvas,term,cloud) {
+  const {ctx,w,h} = context(canvas)
+  const {major,minor,angleDeg,rank} = term.ellipse95
+  const side = Math.min(w-83,h-58)
+  if (side < 20) return 0
+  const cx = w/2+12, cy = h/2-3
+  const limit = major ? 1.5*major : 1
+  const exponent = Math.floor(Math.log10(limit))
+  const unit = 10**exponent
+  const half = side/2, pixels = half/limit
+  const left = cx-half, right = cx+half, top = cy-half, bottom = cy+half
+  for (let i = -2; i <= 2; i++) {
+    const x = cx+i*half/2, y = cy-i*half/2
+    const color = i === 0 ? '#607884' : '#283943'
+    segment(ctx,x,top,x,bottom,color)
+    segment(ctx,left,y,right,y,color)
+    const tick = compact(i*limit/(2*unit),3)
+    if (side > 210 || i%2 === 0) {
+      label(ctx,left-6,y+4,tick,'right')
+      label(ctx,x,bottom+17,tick)
+    }
+  }
+  label(ctx,cx,top-10,'ΔIm  × 10^'+exponent)
+  label(ctx,cx,bottom+33,'ΔRe  × 10^'+exponent)
+  let clipped = 0
+  const [x0,y0] = term.nominal
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left,top,side,side)
+  ctx.clip()
+  ctx.fillStyle = '#86b9ff83'
+  for (const [x,y] of cloud) {
+    if (Math.abs(x-x0) > limit || Math.abs(y-y0) > limit) { clipped++; continue }
+    ctx.beginPath()
+    ctx.arc(cx+(x-x0)*pixels,cy-(y-y0)*pixels,1.75,0,tau)
+    ctx.fill()
+  }
+  ctx.translate(cx,cy)
+  ctx.rotate(-angleDeg*Math.PI/180)
+  ctx.strokeStyle = ink[0]
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  if (rank === 2) ctx.ellipse(0,0,pixels*major,pixels*minor,0,0,tau)
+  if (rank === 1) {
+    ctx.moveTo(-major*pixels,0)
+    ctx.lineTo(major*pixels,0)
+  }
+  ctx.stroke()
+  ctx.restore()
+  segment(ctx,cx-6,cy,cx+6,cy,ink[1])
+  segment(ctx,cx,cy-6,cx,cy+6,ink[1])
+  return clipped
+}
+
+// web/uncertainty
+
+function uncertaintyLab(input,initial,ui) {
+  const {tr,$,field,choose,button,hint,html,write,download,setMarker,save,preferences} = ui
+  const {sources,outputCount} = input
+  const {empirical} = ui
+  const raw = sources[0].net
+  const paired = sources.length > 1
+  const both = sources.length === 3
+  const number = (v,d=5) => v === null || v === undefined ? '—' : compact(v,d)
+  const percent = v => v === null || v === undefined ? '—' : (100*v).toFixed(2)+'%'
+  const rmsLabel = tr('复误差 RMS','Complex RMS')
+  const param = (text,id,value) => field(text,id,value)
+  const buttons = channels.slice(0,outputCount).map((ch,j) => [j,ch])
+  const defaults = empirical ? {
+    receiverRms:0,leftRms:0,rightRms:0,iqCorrelation:0,networkCorrelation:0,trials:8192,seed:14
+  } : {
+    receiverRms:.001,leftRms:paired ? .0007 : 0,rightRms:both ? .0007 : 0,
+    iqCorrelation:.6,networkCorrelation:paired ? .45 : 0,trials:8192,seed:14
+  }
+  const settings = preferences.config ?? defaults
+  let custom = settings.covariance ? settings : null
+  const atPoint = i => empirical ? withRepeatCovariance(extra,empirical(i)) : extra
+  let index = initial, generation = 0, disposed = false
+  let model, extra, linear, simulation, clouds
+  const baseParams = [
+    [empirical ? tr('附加测量 RMS','Extra measured RMS') : tr('测量 RMS','Measured RMS'),'receiverRms',.001],
+    ...(paired ? [[tr('左夹具 RMS','Left RMS'),'leftRms',.0007]] : []),
+    ...(both ? [[tr('右夹具 RMS','Right RMS'),'rightRms',.0007]] : []),
+    [tr('实虚相关','I/Q correlation')+' ρ','iqCorrelation',.6],
+    ...(paired ? [[tr('网络间相关','Network corr.')+' ρ','networkCorrelation',.45]] : [])
+  ]
+  html('work','<div class="ucTop"><div><h3>'+tr('测量不确定度','Measurement uncertainty')+
+    '</h3>'+hint(empirical ?
+      (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') : '')+
+      tr('按频点估计均值协方差。椭圆为高斯近似，重复测量无法揭示共同偏差。',
+        'Mean covariance from repeats at each point. Gaussian approximation. Shared bias is invisible to repeats.') :
+      (paired ? tr('分析去嵌后的 DUT。','Analyzing the de-embedded DUT. ') :
+      tr('直接分析当前网络。','Analyzing this network directly. '))+
+      tr('输入值为假设的高斯误差，每次只分析一个频点，不代表仪器精度。',
+        'Gaussian errors are assumptions for one frequency. These are not instrument specifications.'))+
+    '</div><div class="row">'+button('ucImport',tr('载入配置','Load config'))+
+    '<input id="ucFile" hidden type="file" accept=".json">'+button('ucMatrix',tr('导出协方差','Save covariance'))+
+    button('ucPreset',tr('重置参数','Reset'))+'</div></div>'+
+    (empirical ? '<details class="ucMatrixPanel" id="ucAdditional"><summary>'+
+      tr('附加误差 · 默认全为零','Additional errors · zero by default')+'</summary>'+hint(
+        tr('只填重复扫频未包含的误差。附加误差整体与重复性独立，相关系数只作用于附加部分。',
+          'Only include effects missing from the repeats. The additional model is independent of repeatability. Correlations apply only within this model.')) : '')+
+    '<div class="row" id="ucInputs">'+baseParams.map(([name,key,fallback]) =>
+      param(name,key,settings[key] ?? fallback)).join('')+'</div>'+
+    (empirical ? '</details>' : '')+
+    '<div id="ucCustom" class="hint" hidden></div>'+
+    '<div class="row ucControls">'+field(tr('频标','Marker')+' · MHz','ucFrequency',raw.points[index].f/1e6)+
+      choose(tr('观察通道','Output'),'ucChannel',buttons)+field(tr('抽样次数','Trials'),'ucTrials',settings.trials,1)+
+      field(tr('种子','Seed'),'ucSeed',settings.seed,1)+button('ucRun',tr('运行仿真','Simulate'),true)+
+      button('ucCancel',tr('取消','Cancel'))+'</div>'+
+    '<div id="ucStatus" role="status" class="hint"></div><div id="ucError" role="alert" class="bad"></div>'+
+    '<div id="ucResults" hidden><div class="ucSplit"><section class="ucFigure">'+
+      '<div class="bar"><strong id="ucPlotTitle"></strong><span class="label" id="ucRank"></span></div>'+
+      '<div class="canvas"><canvas id="ucPlot" aria-label="复数误差椭圆 / Error ellipse"></canvas></div>'+
+      '<div class="ucLegend"><span class="teal">○ '+tr('95% 线性预测','95% linear')+'</span><span>'+
+        tr('● 非线性抽样','● Nonlinear draws')+'</span><span class="warn">+ '+tr('标称值','Nominal')+'</span></div>'+
+      '<div class="hint" id="ucPreview"></div></section><div class="ucMetrics">'+
+      '<div class="bar"><h3>'+tr('预测与抽样','Prediction and simulation')+'</h3><span id="ucAt" class="teal"></span></div>'+
+      '<div id="ucNominal" class="hint"></div><div id="ucNumbers"></div><div class="hint" id="ucWarnings"></div>'+
+      '<h3>'+tr('复误差方差分解','Complex error variance')+'</h3><div id="ucBudget"></div>'+
+      '</div></div><details class="ucMatrixPanel" id="ucCorrelation"><summary>'+
+      tr('查看输出相关矩阵','Output correlation matrix')+'</summary>'+
+      '<div id="ucMap" class="table"></div><output id="ucReadout"></output></details>'+
+      '<div class="row">'+button('ucJson',tr('单点报告 JSON','Point JSON'))+
+      button('ucCsv',tr('全扫频线性结果 CSV','Sweep CSV'))+'</div></div>'+
+      '<details class="ucNotes"><summary>'+tr('输入约定与适用范围','Assumptions and limits')+'</summary>'+
+      hint(tr('RMS 是复数误差的均方根，实部与虚部标准差均为 RMS / √2。ρ 表示相关系数。相同 S 参数按网络间相关系数耦合，其余通道独立。载入完整协方差可自行定义相关性。用 0 次抽样仅做线性计算。',
+        'RMS is the complex error RMS. Real and imaginary standard deviations equal RMS / √2. Matching terms share the network correlation. Other terms are independent unless you load a full covariance. Set trials to 0 for linear analysis.'))+
+      hint(tr('图中显示相对标称值的复数偏差。抽样区间为 2.5% 和 97.5% 分位数。覆盖率统计有效样本落入线性椭圆的比例，括号内为 Wilson 区间。幅值太小时停用相位与线性 dB 区间。重复扫频按频点估计协方差，其他模式在各点使用同一协方差。',
+        'The plot uses complex offsets from nominal. Sample intervals span quantiles 2.5% to 97.5%. Coverage counts valid draws inside the linear ellipse, with a Wilson interval. Low signal hides phase and linear dB intervals. Repeats provide per-frequency covariance. Other modes apply one matrix across the sweep.'))+
+      '</details>')
+  $('ucChannel').value = String(preferences.channel ?? (outputCount === 4 ? 1 : 0))
+  const val = id => numberToken($(id).value)
+  const channelsAt = () => +$('ucChannel').value
+  function setBusy(busy) {
+    $('ucCancel').hidden = !busy
+    $('ucRun').disabled = busy
+    $('ucCsv').disabled = $('ucJson').disabled = busy || !linear
+  }
+  function clear() {
+    generation++
+    setBusy(false)
+    save(null)
+    write('ucError','')
+    write('ucStatus','')
+    $('ucResults').hidden = true
+    $('ucMatrix').disabled = $('ucJson').disabled = $('ucCsv').disabled = true
+    model = extra = linear = simulation = clouds = null
+  }
+  function fail(error) {
+    clear()
+    write('ucError',error.message)
+  }
+  function config() {
+    const spec = custom ? {...custom} : {leftRms:0,rightRms:0,networkCorrelation:0}
+    if (!custom) for (const [,key] of baseParams) spec[key] = val(key)
+    return {...spec,trials:val('ucTrials'),seed:val('ucSeed')}
+  }
+  function syncForm() {
+    if (empirical) {
+      $('ucImport').hidden = true
+      $('ucCustom').hidden = false
+      write('ucCustom',empirical(index).n+tr(' 份扫频 · 每个频点独立估计协方差',' sweeps · covariance estimated separately at every frequency'))
+      return
+    }
+    $('ucInputs').hidden = !!custom
+    $('ucCustom').hidden = !custom
+    if (custom) write('ucCustom',tr('已载入自定义线性协方差','Custom linear covariance')+' · '+
+      input.basis.length+' × '+input.basis.length+' · '+input.basis[0]+' … '+input.basis.at(-1))
+  }
+  function resize() {
+    if (!linear || disposed || $('ucResults').hidden || !$('ucPlot').clientWidth) return
+    const j = channelsAt()
+    const cloud = clouds?.[j] ?? []
+    const clipped = ellipsePlot($('ucPlot'),linear.terms[j],cloud)
+    write('ucPreview',cloud.length ? tr('预览 ','Preview ')+cloud.length+
+      (clipped ? tr(' · 超出绘图区 ',' · clipped ')+clipped : '') : tr('仅线性预测','Linear prediction only'))
+  }
+  function interval(v,digit=4) {
+    return v ? number(v[0],digit)+' … '+number(v.at(-1),digit) : '—'
+  }
+  function budget(term) {
+    const names = {measured:tr('测量','Receiver'),left:tr('左夹具','Left'),right:tr('右夹具','Right'),
+      cross:tr('交叉项','Cross term')}
+    const rows = Object.entries(term.variance).filter(([key])=>paired || key !== 'cross')
+    const top = Math.max(...rows.map(([,v]) => Math.abs(v))) || 1
+    return rows.map(([key,v]) => '<div class="ucSource"><span>'+names[key]+'</span><div>'+
+      '<b class="'+(v<0?'subtract':'')+'" style="width:'+100*Math.abs(v)/top+'%"></b></div>'+
+      '<span>'+number(v,4)+'</span></div>').join('')
+  }
+  function reportAtMarker() {
+    return uncertaintyReport(model,linear,simulation)
+  }
+  function correlationGrid(report) {
+    const values = report.outputCorrelation
+    const labels = report.terms.flatMap(t => [t.channel+' Re',t.channel+' Im'])
+    const cell = (rho,i,j) => {
+      const color = rho >= 0 ? '62,206,169' : '252,141,100'
+      const value = rho === null ? '—' : rho.toFixed(2)
+      const title = labels[i]+' × '+labels[j]+' · '+value
+      return '<td><button data-i="'+i+'" data-j="'+j+'" aria-label="'+title+
+        '" style="background:rgba('+color+','+(.38*Math.abs(rho || 0))+')">'+value+'</button></td>'
+    }
+    html('ucMap','<table><thead><tr><th>ρ</th>'+labels.map(l=>'<th>'+l+'</th>').join('')+'</tr></thead><tbody>'+
+      values.map((row,i)=>'<tr><th>'+labels[i]+'</th>'+row.map((rho,j)=>cell(rho,i,j)).join('')+'</tr>').join('')+
+      '</tbody></table>')
+    const inspectCell = (i,j) => write('ucReadout',labels[i]+' × '+labels[j]+'   ·   ρ '+number(values[i][j],7)+
+      '   ·   Cov '+number(report.outputCovariance[i][j],7))
+    const chooseCell = event => {
+      const item = event.target.closest('button')
+      if (item) inspectCell(+item.dataset.i,+item.dataset.j)
+    }
+    $('ucMap').onclick = $('ucMap').onfocusin = chooseCell
+    inspectCell(channelsAt()*2,channelsAt()*2+1)
+  }
+  function render() {
+    if (!linear || disposed) return
+    const j = channelsAt(), term = linear.terms[j], sampled = simulation?.terms[j]
+    preferences.channel = j
+    $('ucResults').hidden = false
+    $('ucMatrix').disabled = false
+    $('ucCsv').disabled = $('ucJson').disabled = $('ucRun').disabled
+    write('ucPlotTitle',term.channel+' · '+tr('复数偏差','Complex deviation'))
+    write('ucRank',tr('输入秩 ','Input rank ')+model.rank+' / '+input.basis.length)
+    write('ucAt',frequency(linear.frequencyHz,7))
+    if (empirical) {
+      const {receiverRms,leftRms,rightRms} = extra.spec
+      $('ucAdditional').querySelector('summary').textContent = receiverRms || leftRms || rightRms ?
+        tr('已叠加附加误差 · 查看参数','Additional errors active · inspect inputs') :
+        tr('附加误差 · 全为零','Additional errors · all zero')
+    }
+    write('ucNominal',(paired ? tr('去嵌后标称值','Nominal DUT') : tr('标称值','Nominal'))+' · '+
+      term.channel+' '+number(term.levelDb)+' dB · '+number(term.phaseDeg)+'°')
+    const row = (name,a,b) => '<div><span>'+name+'</span><strong>'+a+'</strong><strong>'+b+'</strong></div>'
+    html('ucNumbers','<div class="ucCompare">'+
+      row('',tr('线性','Linear'),tr('抽样','Sampled'))+
+      row(rmsLabel,number(term.rms,4),number(sampled?.rms,4))+
+      row('95% · dB',interval(term.db95,5),interval(sampled?.dbQuantiles,5))+
+      row('95% · °',interval(term.phase95,5),interval(sampled?.phaseQuantiles,5))+
+      '</div><div class="ucCapsule">'+tr('椭圆内占比','Inside ellipse')+' &nbsp; <b>'+
+      percent(sampled?.coverage)+'</b> '+(sampled ? '('+sampled.coverageWilson95.map(percent).join(' – ')+')' : '')+
+      '</div>')
+    const notes = []
+    if (term.phase95 === null) notes.push(tr('信号接近零，省略线性 dB 和相位区间。','Signal near zero. Linear dB and phase intervals omitted.'))
+    if (term.ellipse95.rank < 2) notes.push(tr('退化分布，椭圆缩为线段或单点。','Degenerate distribution, shown as a segment or point.'))
+    if (simulation?.rejected) notes.push(tr('有反演失败样本，统计仅针对有效样本。','Some inversions failed. Statistics use valid draws only.'))
+    if (sampled && Math.abs(sampled.relativeRmsDifference) > .05)
+      notes.push(tr('两种 RMS 相差超过 5%，请增加样本并检查非线性。','RMS differs by over 5%. Increase trials and check nonlinearity.'))
+    write('ucWarnings',notes.join(' '))
+    html('ucBudget',budget(term))
+    const report = reportAtMarker()
+    if ($('ucCorrelation').open) correlationGrid(report)
+    save(report)
+    resize()
+  }
+  const pause = () => new Promise(resolve => setTimeout(resolve,0))
+  async function compute(sample) {
+    clear()
+    const token = generation
+    try {
+      extra = uncertaintyModel(input,config())
+      model = atPoint(index)
+      preferences.config = extra.spec
+      linear = linearUncertainty(model,index)
+      render()
+      if (!sample || model.trials === 0) {
+        write('ucStatus',tr('线性结果已更新。运行仿真可比较抽样区间。','Linear estimate updated. Simulate to compare sample intervals.'))
+        return
+      }
+      setBusy(true)
+      const stream = simulateUncertainty(model,linear,800)
+      let block
+      do {
+        block = stream.next()
+        if (block.done) break
+        write('ucStatus',tr('已抽样 ','Simulated ')+block.value+' / '+model.trials)
+        await pause()
+        if (disposed || generation !== token) return
+      } while (true)
+      ;({simulation,clouds} = block.value)
+      write('ucStatus',tr('有效 ','Valid ')+simulation.accepted+' / '+simulation.trials+' · '+
+        tr('反演失败 ','Rejected ')+simulation.rejected+' · '+tr('种子 ','Seed ')+model.seed)
+      setBusy(false)
+      render()
+    } catch (err) { if (token === generation && !disposed) fail(err) }
+  }
+  function mark(i) {
+    if (disposed) return
+    index = i
+    $('ucFrequency').value = Number((raw.points[i].f/1e6).toPrecision(15))
+    compute(false)
+  }
+  async function exportSweep() {
+    const token = generation, rows = [uncertaintyHeader(model)]
+    setBusy(true)
+    try {
+      for (let i = 0; i < raw.points.length; i++) {
+        if (i%256 === 0) {
+          write('ucStatus','CSV · '+i+' / '+raw.points.length)
+          await pause()
+          if (disposed || generation !== token) return
+        }
+        try { rows.push(uncertaintyRow(atPoint(i),i)) }
+        catch (err) { throw new Error(frequency(raw.points[i].f)+' · '+err.message) }
+      }
+      download('wavebench-uncertainty.csv',rows.join('\n')+'\n','text/csv')
+      write('ucStatus','CSV · '+raw.points.length+tr(' 个频点',' points'))
+      setBusy(false)
+    } catch (err) { if (generation === token && !disposed) fail(err) }
+  }
+  function loadConfig(spec) {
+    const clean = uncertaintyModel(input,spec).spec
+    custom = clean.covariance ? clean : null
+    if (!custom) for (const [,key] of baseParams) $(key).value = clean[key]
+    $('ucTrials').value = clean.trials
+    $('ucSeed').value = clean.seed
+    syncForm()
+    compute(true)
+  }
+  const numeric = [...baseParams.map(([,key]) => key),'ucTrials','ucSeed']
+  for (const id of numeric) $(id).oninput = clear
+  $('ucFrequency').oninput = clear
+  $('ucFrequency').onchange = () => {
+    try {
+      const f = val('ucFrequency')*1e6
+      check(f >= raw.points[0].f && f <= raw.points.at(-1).f,tr('频率超出扫频范围','Frequency outside sweep'))
+      setMarker(nearest(raw,f))
+    } catch (err) { fail(err) }
+  }
+  $('ucRun').onclick = () => {
+    try {
+      const f = val('ucFrequency')*1e6
+      check(Math.abs(f-raw.points[index].f) <= 1e-13*Math.max(1,f),
+        tr('请选取有效频标','Set a valid marker'))
+      compute(true)
+    } catch (err) { fail(err) }
+  }
+  $('ucChannel').onchange = render
+  $('ucCorrelation').ontoggle = () => {
+    if (!disposed && linear && $('ucCorrelation').open) correlationGrid(reportAtMarker())
+  }
+  $('ucCancel').onclick = () => {
+    generation++
+    setBusy(false)
+    write('ucStatus',tr('已取消','Cancelled'))
+  }
+  $('ucImport').onclick = () => $('ucFile').click()
+  $('ucFile').onchange = async () => {
+    const file = $('ucFile').files[0]
+    $('ucFile').value = ''
+    if (!file) return
+    clear()
+    const token = generation
+    try {
+      check(file.size <= 65536,tr('配置文件上限 64 KiB','Config size limit is 64 KiB'))
+      const configText = await file.text()
+      if (disposed || token !== generation) return
+      loadConfig(JSON.parse(configText))
+    } catch (err) { if (!disposed && generation === token) fail(err) }
+  }
+  $('ucPreset').onclick = () => loadConfig(defaults)
+  $('ucMatrix').onclick = () => download('wavebench-covariance.json',JSON.stringify({
+    units:'linear-ri',basis:input.basis,covariance:model.covariance,seed:model.seed,trials:model.trials
+  },null,2),'application/json')
+  $('ucJson').onclick = () => download('wavebench-uncertainty.json',
+    JSON.stringify(reportAtMarker(),null,2),'application/json')
+  $('ucCsv').onclick = exportSweep
+  syncForm()
+  compute(true)
+  return {mark,resize,dispose:() => { generation++; disposed = true }}
+}
+
+// web/repeat
+
+function marginHistogram(histogram,tr) {
+  const {min,max,buckets} = histogram
+  const peak = Math.max(...buckets)
+  const width = (max-min)/buckets.length
+  const bars = buckets.map((count,i) => {
+    const start = min+i*width, end = start+width
+    const name = compact(start,4)+' … '+compact(end,4)+' dB · '+count
+    const cls = start >= 0 ? 'positive' : end <= 0 ? 'negative' : 'mixed'
+    return '<div class="'+cls+'" title="'+name+'" style="height:'+100*count/peak+'%"></div>'
+  }).join('')
+  const zero = min < 0 && max > 0 ? '<span style="left:'+(-100*min/(max-min))+'%">0 dB</span>' : ''
+  return '<div class="bootLegend">'+tr('最小裕量分布 · 次数','Minimum margin · count')+' ↑ '+peak+'</div>'+
+    '<div class="bootBars" role="img" aria-label="'+tr('最小裕量直方图','Minimum margin histogram')+'">'+bars+zero+'</div>'+
+    '<div class="bar muted"><span>'+compact(min,4)+' dB</span><span>'+compact(max,4)+' dB</span></div>'
+}
+
+function repeatLab(group,initial,ui) {
+  const {tr,$,html,write,hint,field,button,choose,asHz,val,mhz,download,readLocal,load,example,
+    inspectMean,save,setMarker,band,demo,preferences} = ui
+  let disposed = false, generation = 0, last = null, marker = initial
+  const stop = () => { generation++; disposed = true }
+  const header = '<div class="ucTop"><div><h3>'+tr('重复扫频与频带裕量','Repeatability and band margin')+'</h3>'+
+    hint(tr('选择同一校准状态、相同频点和参考阻抗下的 3–64 份独立扫频。以实部和虚部的均值构建网络。',
+      'Select 3–64 independent repeats on the same grid, reference and calibration. Averages use complex values.'))+
+    '</div><div class="row">'+button('repeatOpen',tr('导入多份扫频','Open repeats'),true)+
+    '<input id="repeatFiles" type="file" multiple hidden accept=".s1p,.s2p,.ts">'+
+    button('repeatDemo',tr('载入 12 次仿真','Try 12 sweeps'))+'</div></div>'
+  html('work',header+'<p class="bad" role="alert" id="repeatError"></p><div id="repeatContent"></div>')
+  $('repeatOpen').onclick = () => $('repeatFiles').click()
+  $('repeatDemo').onclick = example
+  $('repeatFiles').onchange = async () => {
+    const files = [...$('repeatFiles').files]
+    $('repeatFiles').value = ''
+    if (!files.length) return
+    const token = ++generation
+    try {
+      write('repeatError','')
+      check(files.length >= 3 && files.length <= 64,tr('请选择 3–64 份文件','Select 3–64 files'))
+      const sweeps = []
+      let samples = 0
+      for (const file of files) {
+        const net = await readLocal(file)
+        if (disposed || token !== generation) return
+        samples += net.points.length
+        check(samples <= repeatLimit,'Repeated sweep set exceeds the sample limit')
+        sweeps.push(net)
+      }
+      load(repeatSet(sweeps))
+    } catch (error) {
+      if (!disposed && token === generation) {
+        write('repeatError',error.message)
+        if (group) busy(false)
+      }
+    }
+  }
+  if (!group) return {dispose:stop}
+  const {mean,n} = group, two = mean.ports === 2
+  const settings = preferences.params ?? {startHz:demo ? 2.35e9 : mean.points[0].f,
+    stopHz:demo ? 2.55e9 : mean.points.at(-1).f,s11MaxDb:-10,s21MinDb:demo ? -1.15 : -2,trials:4096,seed:14}
+  html('repeatContent','<div class="repeatStats"><div id="repeatMarker"></div><div class="row">'+
+    button('repeatEllipse',tr('均值误差椭圆','Mean ellipse'))+button('repeatCsv',tr('重复性 CSV','Repeat CSV'))+'</div></div>'+
+    hint(tr('每次有放回地抽取整条扫频，重新计算复数均值，再对所选频带内的采样点检查限值。',
+      'Draw whole sweeps with replacement, recompute the complex mean, then test every sampled point in the band.'))+
+    '<div class="row" id="repeatParameters">'+field(tr('起点','Start')+' · MHz','repeatStart',mhz(settings.startHz))+
+    field(tr('终点','Stop')+' · MHz','repeatStop',mhz(settings.stopHz))+
+    field('S11 ≤ dB','repeatRl',settings.s11MaxDb)+(two ? field('S21 ≥ dB','repeatIl',settings.s21MinDb) : '')+
+    (n <= 8 ? choose(tr('方法','Method'),'repeatMode',[['sampled',tr('随机重抽','Random draws')],
+      ['exact',tr('精确枚举','Exact enumeration')]]) : '')+
+    field(tr('重抽次数','Resamples'),'repeatTrials',settings.trials ?? 4096,1)+field(tr('种子','Seed'),'repeatSeed',settings.seed ?? 14,1)+
+    button('repeatRun',tr('重抽样','Bootstrap'),true)+button('repeatCancel',tr('取消','Cancel'))+'</div>'+
+    '<div class="hint" id="repeatStatus" role="status"></div><div id="repeatOutput"></div>')
+  const isExact = () => n <= 8 && $('repeatMode').value === 'exact'
+  if (n <= 8) {
+    const toggleMode = () => {
+      for (const id of ['repeatTrials','repeatSeed']) $(id).closest('label').hidden = isExact()
+    }
+    $('repeatMode').value = settings.mode ?? 'sampled'
+    $('repeatMode').onchange = () => { invalidate(); toggleMode() }
+    toggleMode()
+  }
+  function mark(i) {
+    marker = i
+    const stats = repeatPoint(group,i)
+    const fields = stats.terms.map(t=>'<span>'+t.channel+' <b>'+compact(t.sampleRms,4)+' → '+
+      compact(t.meanRms,4)+'</b></span>').join('')
+    html('repeatMarker','<strong>'+frequency(stats.frequencyHz)+' · '+n+tr(' 次扫频',' sweeps')+'</strong> &nbsp; '+
+      tr('样本 RMS → 均值标准不确定度','Sample RMS → Standard uncertainty of mean')+
+      '<div class="repeatRms">'+fields+'</div>')
+    save({point:stats,bootstrap:last})
+  }
+  function busy(on) {
+    $('repeatRun').disabled = on
+    $('repeatCancel').hidden = !on
+    $('repeatOpen').disabled = on
+  }
+  function invalidate() {
+    generation++
+    last = null
+    busy(false)
+    band(null)
+    write('repeatError','')
+    write('repeatStatus','')
+    html('repeatOutput','')
+    mark(marker)
+  }
+  function diagnostics(result) {
+    const {worstLocations,failureLocations,leaveOneOut,trials,passes} = result
+    const strongest = worstLocations[0]
+    const flips = leaveOneOut.filter(r=>r.flipped).length
+    const table = (labels,rows) => '<div class="table"><table><thead><tr>'+
+      labels.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
+    const go = r => '<button data-hz="'+r.frequencyHz+'">'+frequency(r.frequencyHz,9)+'</button>'
+    const signed = x => (x > 0 ? '+' : '')+x.toFixed(5)
+    const outcome = r => r.pass ? '<span class="good">'+tr('通过','Pass')+'</span>' :
+      '<span class="bad">'+tr('超限','Fail')+'</span>'
+    const label = tr('最差频点','Worst point')
+    const locationTable = table([label,tr('通道','Term'),tr('最差次数','Count'),tr('占比','Share'),
+      tr('其中超限','Of which failed')],worstLocations.slice(0,10).map(r =>
+      '<tr><td>'+go(r)+'</td><td>'+r.channel+'</td><td>'+r.count+'</td><td>'+
+      (100*r.count/trials).toFixed(2)+'%</td><td>'+r.failures+'</td></tr>'))
+    const failures = failureLocations.length ? '<h3>'+tr('仅统计超限抽样','Failed draws only')+
+      ' · '+(trials-passes)+'</h3>'+table([label,tr('通道','Term'),tr('超限次数','Failed draws'),
+      tr('占全部超限','Share of failures')],failureLocations.slice(0,10).map(r =>
+      '<tr><td>'+go(r)+'</td><td>'+r.channel+'</td><td>'+r.failures+'</td><td>'+
+      (100*r.failures/(trials-passes)).toFixed(2)+'%</td></tr>')) : ''
+    const influence = table([tr('暂时去掉','Omitted'),label,tr('通道','Term'),tr('裕量','Margin')+' · dB',
+      'Δ dB',tr('判定','Decision')],leaveOneOut.map(r=>'<tr><td id="omitted'+r.omitted+'"></td><td>'+
+      go(r)+'</td><td>'+r.channel+'</td><td>'+signed(r.marginDb)+'</td><td>'+signed(r.changeDb)+'</td><td>'+
+      outcome(r)+(r.flipped ? ' · '+tr('改变','Changed') : '')+'</td></tr>'))
+    return '<div id="repeatDiagnostics"><details class="ucMatrixPanel" id="repeatLocations"><summary>'+
+      tr('最小裕量集中在哪','Frequent limiting points')+' · '+strongest.channel+' '+frequency(strongest.frequencyHz)+
+      ' · '+strongest.count+' / '+trials+'</summary>'+hint(tr(
+      '每次只记一个最差位置。裕量相等时取最低频率，再优先取 S11。显示出现最多的前十项，完整计数见 JSON。',
+      'One minimum per trial. Ties use the lower frequency, then S11. The top ten appear here. JSON includes all counts.'))+
+      locationTable+failures+'</details><details class="ucMatrixPanel" id="repeatInfluence"><summary>'+
+      tr('逐条留一检查','Leave-one-out check')+' · '+flips+' / '+n+tr(' 次改变判定',' decisions changed')+
+      '</summary>'+hint(tr('每次暂时去掉一条扫频，重算其余扫频的复数均值。Δ 是相对原始最小裕量的变化。该检查不修改原始数据，也不能作为删去数据的依据。',
+        'Recompute the complex mean without one sweep. Δ is the change from the original minimum margin. This diagnostic leaves the data intact and does not justify excluding observations.'))+
+      influence+'</details></div>'
+  }
+  function display(result) {
+    const {marginQuantilesDb:q,nominal:r} = result
+    const format = value => value.toFixed(4)+' dB'
+    const row = (name,value) => '<div><span>'+name+'</span><strong>'+value+'</strong></div>'
+    html('repeatOutput','<div class="bootResult"><div class="bootChart">'+marginHistogram(result.histogram,tr)+'</div>'+
+      '<div class="bootNumbers">'+row(tr('复数均值判定','Complex mean'),r.pass ?
+        '<span class="good">'+tr('通过','Pass')+'</span>' : '<span class="bad">'+tr('超限','Fail')+'</span>')+
+      row(tr('原始最小裕量','Original margin'),format(r.worstMarginDb.value))+
+      row(tr('中位裕量','Median margin'),format(q[1]))+
+      row(tr('2.5% – 97.5% 分位','2.5% – 97.5%'),format(q[0])+' … '+format(q[2]))+
+      row(tr('重抽样通过','Passing resamples'),result.passes+' / '+result.trials+' · '+
+        (100*result.passFraction).toFixed(2)+'%')+
+      button('repeatWorst',tr('定位最低裕量','Go to minimum'))+'</div></div>'+
+      hint(tr('该比例只描述这批扫频均值对重抽样的敏感度，不能当作量产良率或合格概率。重复测量无法揭示共同的系统偏差。小样本和漂移会限制解释。',
+        'The fraction describes resampled means only. It cannot establish production yield or compliance probability. Common bias, small samples and drift limit interpretation.'))+
+      diagnostics(result))
+    group.sweeps.forEach((net,i) => write('omitted'+(i+1),(i+1)+' · '+net.name))
+    $('repeatDiagnostics').onclick = event => {
+      const item = event.target.closest('button[data-hz]')
+      if (item) setMarker(nearest(mean,+item.dataset.hz))
+    }
+    $('repeatWorst').onclick = () => setMarker(nearest(mean,r.worstMarginDb.f))
+  }
+  async function run() {
+    invalidate()
+    const token = generation
+    try {
+      const limits = {startHz:asHz('repeatStart'),stopHz:asHz('repeatStop'),s11MaxDb:val('repeatRl'),
+        s21MinDb:two ? val('repeatIl') : undefined}
+      const exact = isExact()
+      const trials = exact ? 'exact' : val('repeatTrials'), seed = exact ? undefined : val('repeatSeed')
+      const stream = resampleBand(group,limits,trials,seed)
+      busy(true)
+      let part = stream.next()
+      while (!part.done) {
+        write('repeatStatus',exact ? tr('已枚举组合数 ','Combinations evaluated ')+part.value : part.value+' / '+trials)
+        await new Promise(resolve=>setTimeout(resolve,0))
+        if (token !== generation || disposed) return
+        part = stream.next()
+      }
+      last = part.value
+      const prior = preferences.params ?? settings
+      preferences.params = {...limits,mode:last.mode,trials:exact ? prior.trials : trials,seed:exact ? prior.seed : seed}
+      band([limits.startHz,limits.stopHz])
+      write('repeatStatus',last.nominal.samples+tr(' 个频点',' points')+' · '+(exact ?
+        tr('精确枚举 ','Exact enumeration ')+last.evaluations+tr(' 种计数组合 · 等价有序抽样 ',' count vectors · ordered draws ')+last.trials :
+        tr('种子 ','Seed ')+seed))
+      display(last)
+      mark(marker)
+    } catch (err) {
+      if (!disposed && token === generation) write('repeatError',err.message)
+    } finally {
+      if (!disposed && token === generation) busy(false)
+    }
+  }
+  for (const e of $('repeatParameters').querySelectorAll('input')) e.oninput = invalidate
+  $('repeatCancel').onclick = invalidate
+  $('repeatRun').onclick = run
+  $('repeatEllipse').onclick = inspectMean
+  $('repeatCsv').onclick = () => download('wavebench-repeat.csv',repeatCsv(group),'text/csv')
+  busy(false)
+  mark(initial)
+  if (demo || preferences.params) run()
+  return {mark,dispose:stop}
+}
+
 // web/app
 
 const $ = id => document.getElementById(id)
@@ -1808,11 +3134,16 @@ const demos = {
   cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
   coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
+  repeat:['重复扫频 · 12 次','Twelve repeated sweeps',repeatDemo,'repeat'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
   band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
-let plotView, smithView, gainView, drawEcho, ticket = 0
+let plotView, smithView, gainView, drawEcho, uncertaintyView, repeatView, ticket = 0
+const uncertaintyContexts = new WeakMap()
+const uncertaintyPrefs = new WeakMap()
+const repeatGroups = new WeakMap()
+const repeatPreferences = new WeakMap()
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -1858,7 +3189,12 @@ function heading() {
       tr('各通道独立等强小扰动，夹具固定。','Independent equal RMS errors with fixed fixtures. ')+
       '<b class="'+(above?'warn':'')+'">≥ '+thresholdDb+' dB · '+above+tr(' 点',' samples')+'</b></span></div>'+
       '<div class="bar">'+button('gainToggle',tr('噪声曲线','Noise plot'))+
-      button('worstNoise',tr('定位该频点','Go to peak'))+'</div>')
+      button('worstNoise',tr('定位该频点','Go to peak'))+button('openUncertainty',tr('不确定度','Uncertainty'))+'</div>')
+    click('openUncertainty',() => {
+      state.tab = 'uncertainty'
+      renderTab()
+      $('work').scrollIntoView({block:'start'})
+    },true)
     $('gainToggle').setAttribute('aria-expanded',String(!!state.gainOpen))
     $('gainToggle').setAttribute('aria-controls','gainPanel')
     click('gainToggle',() => {
@@ -1965,6 +3301,8 @@ function setMarker(index) {
     clearReport()
   }
   draw(true)
+  uncertaintyView?.mark(index)
+  repeatView?.mark(index)
 }
 
 function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
@@ -1985,8 +3323,15 @@ function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', sp
   heading()
   renderTab()
 }
+function showRepeats(group,demo = '') {
+  repeatGroups.set(group.mean,group)
+  repeatPreferences.set(group.mean,{})
+  show(group.mean,{demo,origin:demo ? 'demo' : 'file',tab:'repeat'})
+  if (!demo) state.steps[0].files = group.sweeps.map(net => net.name)
+}
 function example(key) {
   const [, , create, tab] = demos[key]
+  if (key === 'repeat') return showRepeats(create(),key)
   show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
 }
 function processed(net, label, operation, tab = 'band', gains = null) {
@@ -2227,6 +3572,7 @@ function calTab() {
     processed(net,tr('去嵌结果','De-embedded'),
       {op:'deembed',noise:summary,left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
         right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name},'band',gainDbByChannel)
+    uncertaintyContexts.set(state.net,uncertaintyInput(n,fixtures.left,fixtures.right))
   })
   if (!two) click('osl',async () => {
     const id = ++ticket
@@ -2341,13 +3687,43 @@ function extractTab() {
   if (state.demo === 'coil') execute()
 }
 
+function repeatTab() {
+  const net = state.net
+  repeatView = repeatLab(repeatGroups.get(net),state.index,{
+    tr,$,html,write,hint,field,button,choose,asHz,val,mhz,download,readLocal,setMarker,
+    preferences:repeatPreferences.get(net),demo:state.demo === 'repeat',load:group => showRepeats(group),
+    example:() => example('repeat'),save:report => { state.lastReport = report },
+    band:value => { state.band = value; draw() },
+    inspectMean:() => { state.tab = 'uncertainty'; renderTab() }
+  })
+}
+function uncertaintyTab() {
+  const net = state.net
+  if (!uncertaintyContexts.has(net)) {
+    const fixtures = state.demo === 'fixture' ? fixtureDemo() : {}
+    uncertaintyContexts.set(net,uncertaintyInput(net,fixtures.left,fixtures.right))
+  }
+  if (!uncertaintyPrefs.has(net)) uncertaintyPrefs.set(net,{})
+  const input = uncertaintyContexts.get(net)
+  const group = repeatGroups.get(input.sources[0].net)
+  uncertaintyView = uncertaintyLab(input,state.index,{
+    tr,$,field,choose,button,hint,html,write,download,setMarker,
+    empirical:group ? i => repeatPoint(group,i) : null,
+    preferences:uncertaintyPrefs.get(net),save:report => { state.lastReport = report }
+  })
+}
+
 function renderTab() {
   ticket++
+  repeatView?.dispose()
+  repeatView = null
+  uncertaintyView?.dispose()
+  uncertaintyView = null
   clearReport()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab,uncertainty:uncertaintyTab,repeat:repeatTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {
@@ -2358,9 +3734,11 @@ function guide() {
   modal('<h2>WaveBench · 014</h2>'+tr(
     '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
     '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>测量重复性</h3><p>在「重复扫频」同时载入 3–64 份同网格数据。先检查均值和逐条留一结果，再查看均值误差椭圆。对均值移除夹具后，重复性协方差会随频率传递到器件端。附加误差默认是零。</p>'+
     '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
     '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
     '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>Repeatability</h3><p>Load 3–64 aligned files in Repeated sweeps. Inspect the leave-one-out results and the mean ellipse. De-embedding the mean carries its pointwise covariance to the DUT. Additional errors default to zero.</p>'+
     '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
 }
 function download(filename,content,type) {
@@ -2380,7 +3758,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.1',name:title(),origin:state.origin,
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.2',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -2437,11 +3815,18 @@ window.addEventListener('drop',protect(async e => {
   check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
   await loadLocal(e.dataTransfer.files[0])
 },true))
-const resizer = new ResizeObserver(() => { draw(); drawEcho?.() })
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView?.resize() })
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
-example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-if (firstDemo === 'cable') $('work').scrollIntoView({block:'center'})
+if (firstDemo === 'uncertainty') {
+  example('fixture')
+  state.tab = 'uncertainty'
+  renderTab()
+  $('work').scrollIntoView({block:'start'})
+} else {
+  example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
+  if (firstDemo === 'cable' || firstDemo === 'repeat') $('work').scrollIntoView({block:'center'})
+}
 </script>
 </body></html>

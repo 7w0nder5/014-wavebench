@@ -1,7 +1,8 @@
 """Measure full-size synthetic sweeps in Edge. Timing includes UI work."""
 import argparse
+import csv
 import json
-from math import sin, cos, tau
+from math import sin, cos, tau, isfinite
 from pathlib import Path
 import tempfile
 from time import perf_counter
@@ -82,6 +83,34 @@ def run(browser, path):
         assert "0.00 dB" in page.locator("#values").inner_text()
         page.locator("#worstNoise").click()
         operation = {"fixture_and_noise_s":round(perf_counter()-start,3)}
+    start = perf_counter()
+    page.locator('[data-tab="uncertainty"]').click()
+    page.locator("#ucStatus").filter(has_text="8192 / 8192").wait_for()
+    page.locator("#ucJson:enabled").wait_for()
+    operation["uncertainty_point_s"] = round(perf_counter()-start, 3)
+    assert ("2 / 2" if path.suffix == ".s1p" else "16 / 16") in page.locator("#ucRank").inner_text()
+    page.locator("#ucCsv").click()
+    page.locator("#ucCancel").click()
+    assert "取消" in page.locator("#ucStatus").inner_text()
+    start = perf_counter()
+    with page.expect_download() as capture:
+        page.locator("#ucCsv").click()
+    saved = capture.value.path()
+    operation["uncertainty_csv_s"] = round(perf_counter()-start, 3)
+    operation["uncertainty_csv_bytes"] = saved.stat().st_size
+    with saved.open(encoding="utf8", newline="") as handle:
+        rows = csv.reader(handle)
+        header = next(rows)
+        assert len(header) == (10 if path.suffix == ".s1p" else 37)
+        assert header[:2] == ["Hz", "S11_rms"]
+        count = 0
+        for row in rows:
+            assert len(row) == len(header) and int(row[0]) == 1_000_000_000 + count * 10000
+            assert all(isfinite(float(cell)) for cell in row[1:] if cell)
+            assert float(row[1]) > 0
+            count += 1
+        assert count == 100001
+        operation["uncertainty_rows"] = count
     page.locator("#undo").click()
     assert path.name == page.locator("#name").inner_text()
     assert page.locator("#freq").input_value() == "1880"

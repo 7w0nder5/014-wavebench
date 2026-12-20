@@ -19,6 +19,13 @@ def build(destination: Path):
                  "fixture-left.s2p","fixture-raw.s2p","fixture-right.s2p",
                  "osl-open.s1p","osl-short.s1p","osl-load.s1p","osl-raw.s1p"):
         files["examples/"+name] = repo / "examples" / name
+    for name in ("uncertainty.json","uncertainty-ri.json","uncertainty-direct.json",
+                 "uncertainty-fixtures.json","repeat-left.s2p","repeat-right.s2p"):
+        files["examples/"+name] = repo / "examples" / name
+    for i in range(1, 13):
+        for folder in ("repeat", "repeat-raw"):
+            name = f"{folder}/sweep-{i:02}.s2p"
+            files["examples/"+name] = repo / "examples" / name
     data = {key:path.read_bytes().replace(b"\r\n",b"\n") for key,path in files.items()}
     with zipfile.ZipFile(bundle,"x") as z:
         for key,content in data.items():

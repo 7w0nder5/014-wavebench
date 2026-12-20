@@ -4,6 +4,9 @@ import { check } from './src/complex.mjs'
 import { cascade, deembed, extend, renormalize } from './src/network.mjs'
 import { parseTouchstone, touchstone, fileLimit, numberToken } from './src/touchstone.mjs'
 import { calibrate, channels, csv, inspect, screen } from './src/measure.mjs'
+import { uncertaintyInput, uncertaintyModel, withRepeatCovariance } from './src/covariance.mjs'
+import { analyzeUncertainty, uncertaintyCsv } from './src/uncertainty.mjs'
+import { repeatSet, repeatPoint, repeatCsv, repeatLimit, repeatReport } from './src/repeat.mjs'
 import { fixtureNoise } from './src/noise.mjs'
 import { analyzeEcho, echoCsv, gate } from './src/time.mjs'
 import { applyMatch, design } from './src/match.mjs'
@@ -14,6 +17,13 @@ import { extractCoil } from './src/extract.mjs'
 const help = [
   'WaveBench 014 · frequency in Hz, delay in seconds, tolerance as a fraction',
   'node cli.mjs inspect FILE',
+  'node cli.mjs mean|repeat-csv FILE1 FILE2 FILE3 ...',
+  'node cli.mjs repeat EXACT_HZ FILE1 FILE2 FILE3 ...',
+  'node cli.mjs repeat-uncertainty EXACT_HZ ADDITIONAL_JSON LEFT_OR_DASH RIGHT_OR_DASH FILE1 FILE2 FILE3 ...',
+  'node cli.mjs bootstrap START STOP MAX_S11_DB MIN_S21_DB_OR_DASH TRIALS SEED FILE1 FILE2 FILE3 ...',
+  'node cli.mjs bootstrap-exact START STOP MAX_S11_DB MIN_S21_DB_OR_DASH FILE1 FILE2 FILE3 ...',
+  'node cli.mjs uncertainty RAW EXACT_HZ CONFIG_JSON [LEFT [RIGHT]]',
+  'node cli.mjs uncertainty-csv RAW CONFIG_JSON [LEFT [RIGHT]]',
   'node cli.mjs extract|predict INDUCTOR_S2P LAST_FIT_HZ',
   'node cli.mjs csv FILE',
   'node cli.mjs check FILE START STOP MAX_S11_DB [MIN_S21_DB]',
@@ -27,7 +37,7 @@ const help = [
   'node cli.mjs match LOAD CENTER HALF_BAND_PERCENT Q TOLERANCE [RANK]',
   'node cli.mjs filter|filter-esr|spice|bom|schematic lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C',
   'node cli.mjs simulate lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C TOL TRIALS SEED START STOP MAX_LOSS_DB',
-  'inspect/check/echo/simulate/noise and match without RANK emit JSON. csv and trace emit CSV.',
+  'inspect/check/echo/simulate/noise/uncertainty/repeat/repeat-uncertainty/bootstrap/bootstrap-exact and match without RANK emit JSON.\nCSV commands, csv and trace emit CSV.',
   'Network operations emit Touchstone RI to stdout. RANK starts at 1.',
   'Exit 0 success, 1 failed limits, 2 invalid input.'
 ].join('\n')
@@ -38,6 +48,12 @@ function load(path) {
   return parseTouchstone(readFileSync(path,'utf8'), path)
 }
 
+function readUncertainty(path) {
+  const info = statSync(path)
+  check(info.isFile() && info.size <= 65536,'Use a JSON config file up to 64 KiB')
+  return JSON.parse(readFileSync(path,'utf8').replace(/^\uFEFF/,''))
+}
+
 function run([op,...args]) {
   if (!op || op === '--help') return help
   const count = (min, max = min) => check(args.length >= min && args.length <= max,
@@ -45,6 +61,59 @@ function run([op,...args]) {
   const input = (i = 0) => load(args[i])
   const num = i => numberToken(args[i])
   switch (op) {
+    case 'repeat':
+    case 'repeat-uncertainty':
+    case 'repeat-csv':
+    case 'mean':
+    case 'bootstrap':
+    case 'bootstrap-exact': {
+      const exact = op === 'bootstrap-exact'
+      const skip = exact || op === 'repeat-uncertainty' ? 4 : op === 'bootstrap' ? 6 : op === 'repeat' ? 1 : 0
+      count(skip+3,skip+(exact ? 8 : 64))
+      const files = args.slice(skip)
+      check(new Set(files).size === files.length,'Provide distinct repeated files')
+      const sweeps = []
+      let total = 0
+      for (const file of files) {
+        const net = load(file)
+        total += net.points.length
+        check(total <= repeatLimit,'Repeated sweep set exceeds the sample limit')
+        sweeps.push(net)
+      }
+      const group = repeatSet(sweeps)
+      if (op === 'mean') return touchstone(group.mean)
+      if (op === 'repeat-csv') return repeatCsv(group)
+      if (op === 'bootstrap' || exact) return repeatReport(group,{startHz:num(0),stopHz:num(1),
+        s11MaxDb:num(2),s21MinDb:args[3] === '-' ? undefined : num(3)},
+        exact ? 'exact' : num(4),exact ? undefined : num(5))
+      const hz = num(0)
+      const index = group.mean.points.findIndex(p=>p.f === hz)
+      const stats = repeatPoint(group,index)
+      if (op === 'repeat-uncertainty') {
+        const left = args[2] === '-' ? null : input(2)
+        const right = args[3] === '-' ? null : input(3)
+        const extra = uncertaintyModel(uncertaintyInput(group.mean,left,right),readUncertainty(args[1]))
+        return analyzeUncertainty(withRepeatCovariance(extra,stats),index)
+      }
+      const basis = uncertaintyInput(group.mean).basis
+      return {...stats,config:{units:'linear-ri',basis,covariance:stats.covariance}}
+    }
+    case 'uncertainty':
+    case 'uncertainty-csv': {
+      const point = op === 'uncertainty'
+      const config = point ? 2 : 1
+      count(config+1,config+3)
+      const settings = readUncertainty(args[config])
+      const raw = input()
+      const inputs = uncertaintyInput(raw,args.length > config+1 ? input(config+1) : null,
+        args.length > config+2 ? input(config+2) : null)
+      const model = uncertaintyModel(inputs,settings)
+      if (!point) return uncertaintyCsv(model)
+      const hz = num(1)
+      const index = raw.points.findIndex(p=>p.f === hz)
+      check(index >= 0,'Choose an exact measured frequency in Hz')
+      return analyzeUncertainty(model,index)
+    }
     case 'inspect': count(1); return inspect(input())
     case 'extract':
     case 'predict': {

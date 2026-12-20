@@ -1,0 +1,273 @@
+{
+  "numpy": "2.5.5",
+  "scikitRF": "2.3.0",
+  "propagation": [
+    {
+      "name": "receiver",
+      "frequencyHz": 2450000000,
+      "accepted": 32768,
+      "predictedRms": [
+        0.00013507865213396059,
+        0.00013108026512431668,
+        0.00013108026512431668,
+        0.00012720023211381566
+      ],
+      "sampleRms": [
+        0.00013592258897194336,
+        0.00013127462096296225,
+        0.0001307766194785567,
+        0.00012687721481003473
+      ],
+      "ellipseCoverage": [
+        0.9464111328125,
+        0.949951171875,
+        0.95001220703125,
+        0.94976806640625
+      ]
+    },
+    {
+      "name": "fixtures",
+      "frequencyHz": 2450000000,
+      "accepted": 32768,
+      "predictedRms": [
+        0.0017298016767565833,
+        0.001658658375923016,
+        0.001658658375923016,
+        0.0016371997287241606
+      ],
+      "sampleRms": [
+        0.0017403063608601283,
+        0.0016552224222037102,
+        0.0016604163279694446,
+        0.0016338515056379941
+      ],
+      "ellipseCoverage": [
+        0.947296142578125,
+        0.95025634765625,
+        0.94915771484375,
+        0.9512939453125
+      ]
+    },
+    {
+      "name": "correlated",
+      "frequencyHz": 2450000000,
+      "accepted": 32768,
+      "predictedRms": [
+        0.0013954083762412661,
+        0.001306475701741946,
+        0.001306475701741946,
+        0.0012286474987196873
+      ],
+      "sampleRms": [
+        0.001397167903320521,
+        0.0013127901176263413,
+        0.001307048925340521,
+        0.0012328256760389216
+      ],
+      "ellipseCoverage": [
+        0.94976806640625,
+        0.950225830078125,
+        0.95074462890625,
+        0.94781494140625
+      ]
+    },
+    {
+      "name": "high_gain",
+      "frequencyHz": 2939600000,
+      "accepted": 32768,
+      "predictedRms": [
+        0.0024262147796331236,
+        0.0012705672133436745,
+        0.0012705672133436748,
+        0.0012139003544582145
+      ],
+      "sampleRms": [
+        0.0024156988094192703,
+        0.0012789455506819094,
+        0.0012677742687532843,
+        0.0012118112815016873
+      ],
+      "ellipseCoverage": [
+        0.950897216796875,
+        0.947967529296875,
+        0.951019287109375,
+        0.9503173828125
+      ]
+    },
+    {
+      "name": "large_errors",
+      "frequencyHz": 2939600000,
+      "accepted": 32768,
+      "predictedRms": [
+        0.14557288677798744,
+        0.07623403280062048,
+        0.0762340328006205,
+        0.07283402126749286
+      ],
+      "sampleRms": [
+        0.14583059177180482,
+        0.07689350808467442,
+        0.07623451654751563,
+        0.07294805949901241
+      ],
+      "ellipseCoverage": [
+        0.94818115234375,
+        0.94329833984375,
+        0.9466552734375,
+        0.947967529296875
+      ]
+    }
+  ],
+  "repeatability": {
+    "sweeps": 12,
+    "frequencyPoints": 61,
+    "checkedPoints": 55,
+    "seed": 14,
+    "trials": 4096,
+    "passes": 1930,
+    "marginQuantilesDb": [
+      -0.049904497965841565,
+      -0.0018073296524858673,
+      0.04426569614380724
+    ],
+    "worstLocations": [
+      {
+        "frequencyHz": 2352800000,
+        "channel": "S21",
+        "count": 4004,
+        "failures": 2117
+      },
+      {
+        "frequencyHz": 2547200000,
+        "channel": "S21",
+        "count": 91,
+        "failures": 48
+      },
+      {
+        "frequencyHz": 2356400000,
+        "channel": "S21",
+        "count": 1,
+        "failures": 1
+      }
+    ],
+    "leaveOneOutChangesDb": [
+      0.0031333574101781725,
+      -0.011318060807004704,
+      -0.005329033442746045,
+      -0.007411322432285816,
+      -0.009112616729421541,
+      0.00978575566382589,
+      0.004991591706679399,
+      -0.006497515091429706,
+      0.0039699115069817825,
+      0.004548642052845553,
+      -0.0009935818354429582,
+      0.01451790459120561
+    ],
+    "changedDecisions": [
+      1,
+      6,
+      7,
+      9,
+      10,
+      12
+    ],
+    "independentSeed": 14013,
+    "independentTrials": 131072,
+    "independentPassFraction": 0.47237396240234375,
+    "independentQuantilesDb": [
+      -0.051126183723029135,
+      -0.001714976259650447,
+      0.045110516971692355
+    ]
+  },
+  "externalExact": {
+    "sources": [
+      "ro,1.s1p",
+      "ro,2.s1p",
+      "ro,3.s1p"
+    ],
+    "frequencyPoints": 201,
+    "startHz": 500000000000.0,
+    "stopHz": 750000000000.0,
+    "testLimitDb": -13.35,
+    "orderedDraws": 27,
+    "evaluations": 10,
+    "passes": 16,
+    "worstLocations": [
+      {
+        "frequencyHz": 543750000000,
+        "channel": "S11",
+        "count": 13,
+        "failures": 3
+      },
+      {
+        "frequencyHz": 523750000000,
+        "channel": "S11",
+        "count": 6,
+        "failures": 3
+      },
+      {
+        "frequencyHz": 500000000000,
+        "channel": "S11",
+        "count": 4,
+        "failures": 4
+      },
+      {
+        "frequencyHz": 558750000000,
+        "channel": "S11",
+        "count": 3,
+        "failures": 0
+      },
+      {
+        "frequencyHz": 502500000000,
+        "channel": "S11",
+        "count": 1,
+        "failures": 1
+      }
+    ],
+    "marginQuantilesDb": [
+      -0.07040815696450026,
+      0.027228403733003503,
+      0.04628474434391272
+    ]
+  },
+  "repeatedFixtures": {
+    "frequencyHz": 2450000000,
+    "files": 12,
+    "frequencyPoints": 61,
+    "s21RmsFixed": 0.007913197643555745,
+    "s21RmsWithFixtures": 0.007978141121759858,
+    "s21Db": -1.074917748413204
+  },
+  "maxError": {
+    "nominal_ri": 3.3306690738754696e-16,
+    "jacobian_ri": 2.4761570571740776e-10,
+    "input_covariance": 4.336808689942018e-19,
+    "output_covariance": 1.3610759654753002e-12,
+    "predicted_rms": 1.4878653864514035e-12,
+    "ellipse_axes": 6.110112416024549e-12,
+    "db_phase_sigma": 2.596953763145393e-10,
+    "dense_rank": 0.0,
+    "dense_covariance": 2.5300651788337297e-16,
+    "repeat_grid": 0.0,
+    "repeat_mean": 3.376611507232129e-16,
+    "repeat_deviation": 6.938893903907228e-18,
+    "repeat_mean_rms": 1.734723475976807e-18,
+    "type_a_covariance": 1.3552527156068805e-20,
+    "leave_one_out_margin_db": 2.220446049250313e-15,
+    "leave_one_out_change_db": 3.3306690738754696e-15,
+    "leave_one_out_frequency": 0.0,
+    "bootstrap_counts": 0.0,
+    "bootstrap_quantile_db": 2.0816681711721685e-15,
+    "external_repeat_hz": 0.0,
+    "external_repeat_mean": 2.8609792490763984e-17,
+    "external_repeat_std": 4.336808689942018e-19,
+    "external_exact_passes": 0.0,
+    "external_exact_quantile_db": 1.3877787807814457e-17,
+    "repeat_fixture_cascade": 4.742874840267547e-16,
+    "repeat_combined_input": 1.0164395367051604e-20,
+    "repeat_combined_output": 6.168551319697332e-16,
+    "repeat_combined_nominal": 2.220446049250313e-16
+  }
+}

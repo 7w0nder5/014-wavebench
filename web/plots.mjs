@@ -13,7 +13,7 @@ export function frequency(f, d = 6) {
   const [k,u] = freqUnit(f)
   return compact(f/k,d)+' '+u
 }
-function context(canvas) {
+export function context(canvas) {
   const w = canvas.clientWidth, h = canvas.clientHeight
   const ratio = Math.min(window.devicePixelRatio || 1, 3)
   canvas.width = Math.round(w*ratio)
@@ -29,13 +29,13 @@ function stroke(ctx, color, width = 1) {
   ctx.lineWidth = width
   ctx.stroke()
 }
-function segment(ctx, x1, y1, x2, y2, color = gridColor) {
+export function segment(ctx, x1, y1, x2, y2, color = gridColor) {
   ctx.beginPath()
   ctx.moveTo(x1,y1)
   ctx.lineTo(x2,y2)
   stroke(ctx,color)
 }
-function label(ctx, x, y, text, align = 'center', color = muted) {
+export function label(ctx, x, y, text, align = 'center', color = muted) {
   ctx.textAlign = align
   ctx.fillStyle = color
   ctx.fillText(text,x,y)

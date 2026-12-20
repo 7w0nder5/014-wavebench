@@ -1,4 +1,4 @@
-WaveBench 1.0 · 射频网络实验台
+WaveBench 1.1 · 射频网络实验台
 
 解压后用 Microsoft Edge 打开 WaveBench.html。无需安装程序，也无需联网。
 界面右上角可切换中英文。所有内置数据均为仿真示例。
@@ -6,9 +6,11 @@ WaveBench 1.0 · 射频网络实验台
 第一次使用
 1. 选择「载入示例」→「带夹具的滤波器」，频标设为 2450 MHz。
 2. 点击「移除夹具」。S21 从 −2.63 dB 变为 −1.07 dB，虚线保留原始响应。
-3. 选择「电感与寄生电容」，查看低频拟合和高频检验的误差。
-4. 拖入自己的 .s1p、.s2p 或 .ts 文件。支持完整矩阵、相同实参考阻抗的 S 参数。
-5. 导出 JSON 前请检查其中的原始文件名。载入新文件将清空撤销历史。
+   打开「噪声曲线」可查看各通道的误差增益，按「定位该频点」会跳到最大增益处。
+3. 选择「电缆双回波」，点击 P2 和「仅保留门内」。虚线保留门控前的回波。
+4. 选择「电感与寄生电容」，查看低频拟合和高频检验的误差。
+5. 拖入自己的 .s1p、.s2p 或 .ts 文件。支持完整矩阵、相同实参考阻抗的 S 参数。
+6. 导出 JSON 前请检查其中的原始文件名。载入新文件将清空撤销历史。
 
 examples 目录中有 11 份仿真文件。
 filter.s2p 是独立的带通滤波器。fixture-raw.s2p 是带夹具的总网络，搭配
@@ -22,6 +24,7 @@ WaveBench · Getting started
 Extract the ZIP and open WaveBench.html in Microsoft Edge. Select EN.
 Choose Filter with fixtures and click De-embed. At 2450 MHz, S21 changes
 from −2.63 dB to −1.07 dB. The dashed overlay retains the original.
+Choose Two cable echoes, select P2 and press Keep gate. Use Undo to restore both peaks.
 All examples are synthetic. JSON reports include input names.
 The app works offline. The optional project and manual links are online.
 

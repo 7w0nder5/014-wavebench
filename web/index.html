@@ -34,6 +34,15 @@
   </div>
   <div id="lesson" hidden></div>
   <div id="notice" role="status" hidden></div>
+  <section id="gainPanel" class="panel" hidden>
+    <div class="bar">
+      <h2 data-en="De-embedding noise gain">去嵌噪声增益</h2>
+      <button id="gainCsv" data-en="Export gain CSV">增益 CSV</button>
+    </div>
+    <div id="gainValues" class="legend"></div>
+    <div class="canvas"><canvas id="gainPlot" aria-label="逐频点噪声增益 / Noise gain in dB"></canvas></div>
+    <p class="hint" data-en="Click the plot to move the shared marker. A gain of 20 dB multiplies small RMS errors by ten. Fixture errors are excluded.">点选曲线可同步移动下方频标。20 dB 表示小扰动的均方根放大 10 倍，未计入夹具误差。</p>
+  </section>
   <div class="plots">
     <section class="panel graph">
       <div class="bar">
@@ -77,7 +86,7 @@
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>
   </section>
-  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.0</span></footer>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.1</span></footer>
 </main>
 <dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
 <script type="module">/*SOURCE*/</script>

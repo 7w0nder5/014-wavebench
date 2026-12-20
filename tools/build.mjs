@@ -4,7 +4,7 @@ import { Script } from 'node:vm'
 // All imports in this small module graph are single-line named imports with
 // unique declarations. Reject syntax outside the bundle's intentionally small scope.
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8').replaceAll('\r\n','\n')
-const names = ['src/complex','src/network','src/touchstone','src/measure','src/time',
+const names = ['src/complex','src/network','src/touchstone','src/measure','src/noise','src/time',
   'src/match','src/lab','src/circuit','src/extract','web/plots','web/app']
 const source = names.map(name => {
   const body = read(name+'.mjs')

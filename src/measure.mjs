@@ -78,6 +78,7 @@ export function inspect(net) {
   }
   if (ports === 2) {
     result.peakS21dB = find(1, true)
+    result.halfPower = halfPower(net)
     result.relative3dB = intervals(points, p => abs(p.s[1]) > 0 && level(p.s[1]) >= result.peakS21dB.value - 3)
     result.maxReciprocityError = extreme(points, p => abs(sub(p.s[1], p.s[2])))
   }
@@ -124,4 +125,30 @@ export function calibrate(raw, open, short, load) {
     const a = sub(mul(o, sub(one,b)), d)
     return [div(sub(m,d), add(a,mul(b,m)))]
   })
+}
+
+// Interpolate the first half-power crossings around the sampled S21 maximum.
+// This is a descriptive estimate only. The screen() decision stays discrete.
+export function halfPower(net) {
+  check(net.ports === 2,'Half-power bandwidth needs transmission data')
+  const p = net.points
+  const power = i => abs(p[i].s[1])**2
+  let peak = 0
+  for (let i = 1; i < p.length; i++) if (power(i) > power(peak)) peak = i
+  const half = power(peak)/2
+  if (half === 0) return null
+  function cross(direction) {
+    for (let i = peak+direction; i >= 0 && i < p.length; i += direction) {
+      if (power(i) > half) continue
+      const j = i-direction
+      return p[i].f+(p[j].f-p[i].f)*(half-power(i))/(power(j)-power(i))
+    }
+    return null
+  }
+  const lowerHz = cross(-1), upperHz = cross(1)
+  const both = lowerHz !== null && upperHz !== null && upperHz > lowerHz
+  const centerHz = both ? Math.sqrt(lowerHz*upperHz) : null
+  const bandwidthHz = both ? upperHz-lowerHz : null
+  return {peakHz:p[peak].f, lowerHz, upperHz, centerHz, bandwidthHz,
+    loadedQ:both && centerHz > 0 ? centerHz/bandwidthHz : null}
 }

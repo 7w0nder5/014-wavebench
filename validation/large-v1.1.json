@@ -1,0 +1,25 @@
+{
+  "edge": "159.0.4402.72",
+  "points": 100001,
+  "marker_changes": 30,
+  "sweeps": [
+    {
+      "file": "large.s1p",
+      "bytes": 4252558,
+      "import_s": 0.346,
+      "marker_median_ms": 0.35,
+      "marker_p95_ms": 0.5,
+      "echo_s": 0.207,
+      "keep_gate_s": 0.401
+    },
+    {
+      "file": "large.s2p",
+      "bytes": 13585378,
+      "import_s": 0.59,
+      "marker_median_ms": 0.4,
+      "marker_p95_ms": 0.7,
+      "echo_s": 0.211,
+      "fixture_and_noise_s": 1.009
+    }
+  ]
+}

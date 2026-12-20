@@ -67,7 +67,7 @@ function nice(x) {
   return [1,2,2.5,5,10].find(t => t*s >= x)*s
 }
 
-export function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
+export function frame(canvas, {x0,x1,low,high,unit,yUnit,regions = [],pins = [],limit = null}, seriesList, marker, band) {
   const {ctx,w,h} = context(canvas)
   const left = 52, right = w-14, bottom = h-31, top = 23
   const step = nice((high-low)/5.5)
@@ -76,6 +76,14 @@ export function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, b
   const X = x => x0 === x1 ? (left+right)/2 : left+(right-left)*(x-x0)/(x1-x0)
   const Y = y => bottom-(bottom-top)*(y-low)/(high-low)
   const n = Math.max(2,Math.min(8, Math.floor((right-left)/84)))
+  for (const [a,b] of regions) {
+    if (a >= x1 || b <= x0) continue
+    const l = X(Math.max(a,x0)), r = X(Math.min(b,x1))
+    ctx.fillStyle = '#ffb67217'
+    ctx.fillRect(l,top,r-l,bottom-top)
+    if (a >= x0) segment(ctx,l,top,l,bottom,'#ffb6729c')
+    if (b <= x1) segment(ctx,r,top,r,bottom,'#ffb6729c')
+  }
   if (band) {
     ctx.fillStyle = '#6ce7c010'
     ctx.fillRect(X(band[0]),top,X(band[1])-X(band[0]),bottom-top)
@@ -94,18 +102,23 @@ export function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, b
     label(ctx,left-10,Y(y)+4,compact(Math.abs(y)<step/1000 ? 0 : y), 'right')
   }
   label(ctx,left-10,11,yUnit,'right')
+  if (limit !== null && limit >= low && limit <= high) {
+    ctx.setLineDash([5,5])
+    segment(ctx,left,Y(limit),right,Y(limit),'#ff9488')
+    ctx.setLineDash([])
+  }
   ctx.save()
   ctx.beginPath()
   ctx.rect(left-1,top-2,right-left+2,bottom-top+4)
   ctx.clip()
-  for (const {xs,ys,color,dashed,fill} of seriesList) {
+  for (const {xs,ys,color,dashed,fill,phase} of seriesList) {
     ctx.beginPath()
     let pen = false
     for (let i = 0; i < xs.length; i++) {
       const v = ys[i]
       if (v === null) { pen = false; continue }
       const x = X(xs[i]), y = Y(v)
-      if (pen) ctx.lineTo(x,y)
+      if (pen && !(phase && Math.abs(v-ys[i-1]) > 180)) ctx.lineTo(x,y)
       else ctx.moveTo(x,y)
       pen = true
     }
@@ -126,6 +139,11 @@ export function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, b
     ctx.setLineDash([])
   }
   ctx.restore()
+  for (const {x,y,text} of pins) {
+    if (x < x0 || x > x1) continue
+    dot(ctx,X(x),Y(y),ink[1])
+    label(ctx,X(x),Y(y)-11,text,'center',ink[1])
+  }
   const invert = px => x0+(x1-x0)*Math.max(0,Math.min(1,(px-left)/(right-left)))
   if (marker === null) return {invert}
   const restore = markerLayer(ctx)
@@ -147,7 +165,7 @@ export function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, b
 }
 
 const cache = new WeakMap()
-function samples(net, mode, j) {
+export function samples(net, mode, j) {
   if (!cache.has(net)) cache.set(net,new Map())
   const data = cache.get(net)
   const key = mode+j
@@ -175,7 +193,7 @@ export function responsePlot(canvas, state) {
           high = Math.max(high,ys[i])
         }
       }
-      traces.push({xs,ys,color:ink[j],dashed:data !== net,fill:data === net && mode === 'mag' && (j === 1 || net.ports === 1)})
+      traces.push({xs,ys,color:ink[j],dashed:data !== net,phase:mode === 'phase',fill:data === net && mode === 'mag' && (j === 1 || net.ports === 1)})
     }
   }
   if (!Number.isFinite(low)) { low = -1; high = 1 }
@@ -260,4 +278,63 @@ export function smithPlot(canvas, {net, overlay, port, index}) {
     return result
   }
   return {invert,mark}
+}
+
+// Retain the extrema of every horizontal bucket in their original order. This
+// bounds canvas work without skipping a narrow return between display pixels.
+export function envelopePlot(canvas, amplitude, r, focus, gateRange, compare) {
+  const dt = r.dt*1e9
+  const n = amplitude.length
+  const margin = Math.ceil(8*r.inverseSpan/r.dt)
+  const bins = r.peaks.map(p => p.bin)
+  if (compare) bins.push(...compare.report.peaks.map(p => p.bin))
+  const first = focus && bins.length ? Math.max(0,Math.min(...bins)-margin) : 0
+  const last = focus && bins.length ? Math.min(n-1,Math.max(...bins)+margin) : n-1
+  const step = Math.max(1,Math.ceil((last-first+1)/Math.max(1,canvas.clientWidth)))
+  function bucket(amplitude, dashed) {
+    const xs = [], ys = []
+    function point(i) {
+      xs.push(i*dt)
+      ys.push(amplitude[i])
+    }
+    for (let i = first; i <= last; i += step) {
+      let lo = i, hi = i
+      for (let j = i+1; j <= last && j < i+step; j++) {
+        if (amplitude[j] < amplitude[lo]) lo = j
+        if (amplitude[j] > amplitude[hi]) hi = j
+      }
+      if (i === first && lo !== first && hi !== first) point(first)
+      point(Math.min(lo,hi))
+      if (lo !== hi) point(Math.max(lo,hi))
+    }
+    if (xs.at(-1) !== last*dt) point(last)
+    return {xs,ys,color:dashed ? ink[3] : ink[0],fill:!dashed,dashed}
+  }
+  const series = [bucket(amplitude,false)]
+  if (compare) series.unshift(bucket(compare.amplitude,true))
+  const regions = []
+  if (gateRange) {
+    const [center,width] = gateRange
+    for (const k of [-1,0,1]) {
+      const mid = center+k*r.period*1e9
+      regions.push([mid-width/2,mid+width/2])
+    }
+  }
+  const pins = r.peaks.map((p,i) => ({x:p.bin*dt,y:p.amplitude,text:'P'+(i+1)}))
+  return frame(canvas,{x0:first*dt,x1:last*dt,low:0,high:Math.max(r.peakAmplitude,compare?.report.peakAmplitude||0)*1.12||1,
+    unit:'ns',yUnit:'|h|',regions,pins},series,null)
+}
+
+export function gainPlot(canvas, net, gains, index, limit) {
+  const [scale,unit] = freqUnit(net.points.at(-1).f)
+  const xs = net.points.map(p => p.f/scale)
+  let low = 0, high = 0
+  const traces = gains.map((ys,j) => {
+    for (const y of ys) { low = Math.min(y,low); high = Math.max(y,high) }
+    return {xs,ys,color:ink[j]}
+  })
+  const pad = Math.max(0.5,0.05*(high-low))
+  const {invert,mark} = frame(canvas,{x0:xs[0],x1:xs.at(-1),low:low-pad,high:high+pad,unit,yUnit:'dB',limit},
+    traces,{index})
+  return {invert:px => invert(px)*scale,mark}
 }

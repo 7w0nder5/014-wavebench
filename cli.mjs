@@ -4,7 +4,8 @@ import { check } from './src/complex.mjs'
 import { cascade, deembed, extend, renormalize } from './src/network.mjs'
 import { parseTouchstone, touchstone, fileLimit, numberToken } from './src/touchstone.mjs'
 import { calibrate, channels, csv, inspect, screen } from './src/measure.mjs'
-import { echo, distance } from './src/time.mjs'
+import { fixtureNoise } from './src/noise.mjs'
+import { analyzeEcho, echoCsv, gate } from './src/time.mjs'
 import { applyMatch, design } from './src/match.mjs'
 import { filter, sensitivity } from './src/lab.mjs'
 import { bom, spice, schematic } from './src/circuit.mjs'
@@ -16,16 +17,17 @@ const help = [
   'node cli.mjs extract|predict INDUCTOR_S2P LAST_FIT_HZ',
   'node cli.mjs csv FILE',
   'node cli.mjs check FILE START STOP MAX_S11_DB [MIN_S21_DB]',
-  'node cli.mjs echo FILE S11|S21|S12|S22 VF',
+  'node cli.mjs echo|trace FILE S11|S21|S12|S22 VF [hann|rect] [THRESHOLD_DBC]',
+  'node cli.mjs gate FILE keep|reject CENTER_SECONDS WIDTH_SECONDS',
   'node cli.mjs reference FILE OHMS',
   'node cli.mjs extend FILE LEFT_SECONDS [RIGHT_SECONDS]',
   'node cli.mjs cascade LEFT RIGHT',
-  'node cli.mjs deembed RAW LEFT [RIGHT]',
+  'node cli.mjs deembed|noise RAW LEFT [RIGHT]',
   'node cli.mjs osl RAW OPEN SHORT LOAD',
   'node cli.mjs match LOAD CENTER HALF_BAND_PERCENT Q TOLERANCE [RANK]',
   'node cli.mjs filter|filter-esr|spice|bom|schematic lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C',
   'node cli.mjs simulate lowpass|highpass|bandpass ORDER CENTER WIDTH Z0 Q_L Q_C TOL TRIALS SEED START STOP MAX_LOSS_DB',
-  'inspect/check/echo/simulate and match without RANK emit JSON. csv emits CSV.',
+  'inspect/check/echo/simulate/noise and match without RANK emit JSON. csv and trace emit CSV.',
   'Network operations emit Touchstone RI to stdout. RANK starts at 1.',
   'Exit 0 success, 1 failed limits, 2 invalid input.'
 ].join('\n')
@@ -58,17 +60,23 @@ function run([op,...args]) {
       if (!result.pass) process.exitCode = 1
       return result
     }
-    case 'echo': {
-      count(3)
+    case 'echo':
+    case 'trace': {
+      count(3,5)
       const j = channels.indexOf(args[1])
-      const vf = num(2)
-      const {amplitude, ...trace} = echo(input(), j)
-      const factor = distance(1, vf, j === 0 || j === 3)
-      return {...trace, channel:args[1], vf, meters:trace.peakSeconds === null ? null : trace.peakSeconds*factor}
+      const result = analyzeEcho(input(),j,num(2),args[3],args.length === 5 ? num(4) : undefined)
+      if (op === 'trace') return echoCsv(result,j === 0 || j === 3)
+      return {...result.report,channel:args[1]}
     }
+    case 'gate': count(4); return touchstone(gate(input(),num(2),num(3),args[1]))
     case 'reference': count(2); return touchstone(renormalize(input(),num(1)))
     case 'extend': count(2,3); return touchstone(extend(input(),num(1),args.length === 3 ? num(2) : 0))
     case 'cascade': count(2); return touchstone(cascade(input(),input(1)))
+    case 'noise': {
+      count(2,3)
+      const {summary,samples} = fixtureNoise(input(),input(1),args.length === 3 ? input(2) : undefined,true)
+      return {...summary,samples}
+    }
     case 'deembed': count(2,3); return touchstone(deembed(input(),input(1),args.length === 3 ? input(2) : undefined))
     case 'osl': count(4); return touchstone(calibrate(input(),input(1),input(2),input(3)))
     case 'match': {

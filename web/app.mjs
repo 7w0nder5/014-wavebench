@@ -1,13 +1,14 @@
 import { abs, check, impedance } from '../src/complex.mjs'
-import { deembed, extend, renormalize } from '../src/network.mjs'
-import { channels, nearest, vswr, screen, inspect, calibrate, level, csv } from '../src/measure.mjs'
+import { fixtureNoise, noiseCsv } from '../src/noise.mjs'
+import { extend, renormalize } from '../src/network.mjs'
+import { channels, nearest, vswr, screen, inspect, halfPower, calibrate, csv } from '../src/measure.mjs'
 import { parseTouchstone, touchstone, fileLimit, numberToken } from '../src/touchstone.mjs'
-import { echo, distance } from '../src/time.mjs'
+import { analyzeEcho, distance, echoCsv, gate } from '../src/time.mjs'
 import { applyMatch, design } from '../src/match.mjs'
 import { filter, loadDemo, fixtureDemo, cableDemo, oslDemo, sensitivity } from '../src/lab.mjs'
 import { bom, spice, schematic } from '../src/circuit.mjs'
 import { coilDemo, extractCoil } from '../src/extract.mjs'
-import { compact, frequency, ink, frame, responsePlot, smithPlot } from './plots.mjs'
+import { compact, frequency, ink, samples, envelopePlot, gainPlot, responsePlot, smithPlot } from './plots.mjs'
 
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
@@ -61,7 +62,7 @@ const demos = {
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
   band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
-let plotView, smithView, drawEcho, ticket = 0
+let plotView, smithView, gainView, drawEcho, ticket = 0
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -97,6 +98,34 @@ function heading() {
       $(fx ? 'strip' : 'osl').click()
     },true)
   }
+  const noise = state.steps.at(-1)?.noise
+  $('gainPanel').hidden = !noise || !state.gainOpen
+  if (noise) {
+    const {worst,above,thresholdDb} = noise
+    $('lesson').hidden = false
+    html('lesson','<div><strong>'+tr('最大噪声增益','Peak noise gain')+' · '+worst.channel+' '+
+      fmt(worst.gain)+'× @ '+hz(worst.f)+'</strong><span>'+
+      tr('各通道独立等强小扰动，夹具固定。','Independent equal RMS errors with fixed fixtures. ')+
+      '<b class="'+(above?'warn':'')+'">≥ '+thresholdDb+' dB · '+above+tr(' 点',' samples')+'</b></span></div>'+
+      '<div class="bar">'+button('gainToggle',tr('噪声曲线','Noise plot'))+
+      button('worstNoise',tr('定位该频点','Go to peak'))+'</div>')
+    $('gainToggle').setAttribute('aria-expanded',String(!!state.gainOpen))
+    $('gainToggle').setAttribute('aria-controls','gainPanel')
+    click('gainToggle',() => {
+      state.gainOpen = !state.gainOpen
+      $('gainToggle').setAttribute('aria-expanded',String(state.gainOpen))
+      $('gainPanel').hidden = !state.gainOpen
+      drawGain()
+    },true)
+    click('worstNoise',() => {
+      state.port = ['S22','S12'].includes(worst.channel) ? 3 : 0
+      const j = channels.indexOf(worst.channel)
+      if (!state.active.includes(j)) state.active.push(j)
+      heading()
+      draw()
+      setMarker(nearest(net,worst.f))
+    },true)
+  }
   write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
     compact(net.z0,6)+' Ω'].join('   ·   '))
   $('undo').disabled = !state.history.length
@@ -117,7 +146,23 @@ function heading() {
     $('traces').append(e)
   }
 }
+function drawGain(markerOnly = false) {
+  if ($('gainPanel').hidden) { gainView = null; return }
+  const {net,index,gains} = state
+  const threshold = state.steps.at(-1).noise.thresholdDb
+  if (markerOnly && gainView) gainView.mark(index)
+  else gainView = gainPlot($('gainPlot'),net,gains,index,threshold)
+  html('gainValues','<span class="teal">'+hz(net.points[index].f)+'</span>'+gains.map((column,j) =>
+    '<span><b style="--trace:'+ink[j]+'"></b>'+channels[j]+' <span class="'+(column[index] >= threshold ? 'warn' : '')+
+    '">'+fmt(column[index])+' dB</span></span>').join(''))
+}
+click('gainPlot',e => {
+  if (gainView) setMarker(nearest(state.net,gainView.invert(e.clientX-$('gainPlot').getBoundingClientRect().left)))
+},true)
+click('gainCsv',() => download('wavebench-noise.csv',noiseCsv(state.net,state.gains),'text/csv'),true)
+
 function draw(markerOnly = false) {
+  drawGain(markerOnly)
   const {net,index,port} = state
   const {f,s} = net.points[index]
   const gamma = s[port]
@@ -135,19 +180,28 @@ function draw(markerOnly = false) {
   $('slider').value = index
   $('freq').value = mhz(f)
   write('smithInfo',channels[port]+'   ·   |Γ| '+fmt(abs(gamma),4)+'   ·   Z₀ '+compact(net.z0)+' Ω')
-  const cols = [[channels[port],dbText(level(gamma))]]
-  if (net.ports === 2) cols.push([port ? 'S12':'S21',dbText(level(s[port ? 2 : 1]))])
+  const mode = state.mode
+  const unit = {mag:'dB',phase:'°',delay:'ns'}[mode]
+  const formatSample = v => v === null ? '—' : mode === 'mag' ? dbText(v) : fmt(v,mode === 'delay' ? 4 : 2)+' '+unit
+  const readout = j => [channels[j],formatSample(samples(net,mode,j)[index])]
+  const cols = [readout(port)]
+  if (net.ports === 2) cols.push(readout(port ? 2 : 1))
   cols.push(['VSWR',abs(gamma) === 1 ? '∞' : fmt(vswr(gamma))],
     ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
   html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
-    v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+    v.replace(/ (dB|Ω|ns|°)$/, ' <small>$1</small>')+'</div></div>').join(''))
   $('difference').hidden = !state.overlay
   if (state.overlay) {
-    const p = state.overlay.points[nearest(state.overlay,f)]
+    const idx = nearest(state.overlay,f)
+    const p = state.overlay.points[idx]
     const compare = j => {
-      const before = level(p.s[j]), after = level(s[j])
-      const delta = before <= -300 || after <= -300 ? '—' : ((after-before > 0 ? '+' : '') + fmt(after-before)+' dB')
-      return '<span>'+channels[j]+' &nbsp;'+dbText(before)+' → '+dbText(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
+      const before = samples(state.overlay,mode,j)[idx], after = samples(net,mode,j)[index]
+      let delta = '—'
+      if (before !== null && after !== null && (mode !== 'mag' || Math.min(before,after) > -300)) {
+        const d = mode === 'phase' ? (after-before+540)%360-180 : after-before
+        delta = (d > 0 ? '+' : '')+fmt(d,mode === 'delay' ? 4 : 2)+' '+unit
+      }
+      return '<span>'+channels[j]+' &nbsp;'+formatSample(before)+' → '+formatSample(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
     }
     html('difference',p.f !== f ? tr('对比数据在此频率没有采样点，不计算差值。','No overlay sample here. No interpolation.') :
       '<span>'+tr('虚线 → 实线','Overlay → Current')+'</span>'+compare(port)+(net.ports===2 ? compare(port?2:1) : ''))
@@ -162,16 +216,19 @@ function setMarker(index) {
   draw(true)
 }
 
-function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null} = {}) {
+function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
   ticket++
   if (retain) {
     const {net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab} = state
-    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps})
+    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps,echoPrefs:state.echoPrefs,gatePrefs:state.gatePrefs,
+      gains:state.gains,gainOpen:state.gainOpen})
     if (state.history.length > 4) state.history.shift()
   } else state.history = []
   const index = retain && operation ? nearest(net,state.net.points[state.index].f) : Math.floor(net.points.length/2)
+  state.gatePrefs = null
+  if (operation?.op !== 'gate') state.echoPrefs = null
   state.steps = operation ? [...state.steps,operation] : [{origin, input:demo || net.name, spec}]
-  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',
+  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',gains,gainOpen:false,
     active:net.ports === 1 ? [0] : [0,1]})
   message()
   heading()
@@ -181,9 +238,9 @@ function example(key) {
   const [, , create, tab] = demos[key]
   show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
 }
-function processed(net, label, operation) {
+function processed(net, label, operation, tab = 'band', gains = null) {
   const old = state.net
-  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab:'band',operation})
+  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab,operation,gains})
   message(tr('已应用。可撤销回到上一步。','Applied. Undo restores the previous sweep.'))
 }
 
@@ -257,28 +314,93 @@ function bandTab() {
 }
 
 function echoTab() {
+  const net = state.net
+  const single = net.ports === 1
   controls(tr('等间距扫频的复带通包络。反射按往返路程计算，传输按单程计算。','Uniform grid, complex bandpass envelope. Reflection uses the round trip, transmission the one-way path.'),
-    choose(tr('通道','Trace'),'channel',channels.slice(0,state.net.ports**2).map(k => [k,k]))+
+    choose(tr('通道','Trace'),'channel',channels.slice(0,net.ports**2).map(k => [k,k]))+
     choose(tr('窗函数','Window'),'window',[['hann','Hann'],['rect',tr('矩形','Rectangular')]])+
-    field(tr('速度因子','Velocity factor'),'vf',0.66)+button('run',tr('计算回波','Compute'),true))
+    field(tr('速度因子','Velocity factor'),'vf',0.66)+
+    field(tr('峰值阈值','Threshold')+' · dBc','threshold',-24)+button('run',tr('计算回波','Compute'),true))
+  if (state.echoPrefs) {
+    for (const [id,v] of Object.entries(state.echoPrefs)) $(id).value = v
+  }
+  listen('window','change',() => { $('threshold').value = $('window').value === 'hann' ? -24 : -12 })
   const execute = () => {
     const j = channels.indexOf($('channel').value)
-    const vf = val('vf')
-    const win = $('window').value
-    const {amplitude,...r} = echo(state.net,j,win,state.net.points.length > 32768 ? 1 : 4)
-    const ratio = distance(1,vf,j===0||j===3)
+    const data = analyzeEcho(net,j,val('vf'),$('window').value,val('threshold'))
+    const r = {...data.report,channel:channels[j]}
+    state.echoPrefs = {channel:channels[j],vf:r.vf,window:r.window,threshold:r.thresholdDb}
     const ns = x => x === null ? '—' : compact(x*1e9,6)+' ns'
-    report({...r, channel:channels[j], window:win, vf},pairSummary([
-      [tr('峰值时间','Peak time'),ns(r.peakSeconds)],
-      [tr('对应距离','Distance'),r.peakSeconds === null ? '—' : compact(r.peakSeconds*ratio,5)+' m'],
-      [tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
-      [tr('周期','Period'),ns(r.period)]
-    ])+'<div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="Echo"></canvas></div>'+
-      hint(tr('超出周期的回波会折返。补零仅细化显示，峰值也会受窗函数和多个反射的影响。',
-        'Delays wrap at the period. Zero padding only refines the display. Windows and overlapping returns affect peak positions.')))
-    const xs = amplitude.map((_,i) => i*r.dt*1e9)
-    drawEcho = () => frame($('echoPlot'),{x0:0,x1:xs.at(-1),low:0,high:r.peakAmplitude||1,unit:'ns',yUnit:'|h|'},
-      [{xs,ys:amplitude,color:ink[0],fill:true}],null)
+    const gates = single && r.peaks.length > 0
+    const centerNs = state.gatePrefs?.centerNs ?? Number((r.peakSeconds*1e9).toPrecision(14))
+    const widthNs = state.gatePrefs?.widthNs ?? Number((Math.min(r.period,12*r.inverseSpan)*1e9).toPrecision(14))
+    const peakRows = r.peaks.map((p,i) => {
+      const stats = '<span class="peakId">P'+(i+1)+'</span><span><b>'+compact(p.meters,5)+' m</b>'+
+        '<small>'+ns(p.seconds)+' · <span>'+fmt(p.relativeDb,1)+' dBc</span></small></span>'
+      return gates ? '<button class="peak" id="peak'+i+'">'+stats+'</button>' : '<div class="peak">'+stats+'</div>'
+    }).join('')
+    const previous = state.steps.at(-1)
+    const compare = previous.op === 'gate' && state.history.length ?
+      analyzeEcho(state.history.at(-1).net,j,r.vf,r.window,r.thresholdDb) : null
+    const gateForm = gates ? '<div class="row gate">'+
+      field(tr('门中心','Center')+' · ns','gateCenter',centerNs)+
+      field(tr('门全宽','Full width')+' · ns','gateWidth',widthNs)+
+      button('keep',tr('仅保留门内','Keep gate'),true)+button('reject',tr('去除门内','Reject gate'))+
+      '<output id="gatePosition"></output></div>'+
+      hint(tr('点选峰值或图中位置可移动时间门。对原始复数 S11 施加余弦渐变门，边带可能失真。可撤销并对照原始曲线。'+
+        '门宽范围为 ','Pick a peak or click the plot to move the tapered gate on complex S11. Band edges may distort. Undo restores the sweep. Width range ')+
+        ns(2*r.inverseSpan)+' – '+ns(r.period)) : ''
+    report(r,'<div class="echoHeader"><strong>'+tr('回波定位','Echo locations')+'</strong><div class="grow"></div>'+
+      button('zoom',tr('完整周期','Full period'))+button('traceCsv',tr('时域 CSV','Trace CSV'))+'</div>'+
+      '<div class="echoLayout"><div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="'+tr('回波幅度','Echo amplitude')+'"></canvas></div>'+
+      '<div class="peaks">'+(peakRows || hint(tr('未检测到独立峰值','No isolated peaks')) )+'</div></div>'+
+      (compare ? hint(tr('虚线为本次门控前的回波，实线为处理结果。','Dashed envelope before gating, solid envelope after.')) : '')+
+      gateForm+pairSummary([[tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
+      [tr('最小峰间隔','Min spacing'),ns(r.minimumSpacing)],[tr('周期','Period'),ns(r.period)]])+
+      hint(tr('按幅值列出最多 8 个峰。超过周期的回波会折返，旁瓣也可能入选。补零仅细化显示。时间门仅适用于单端口。',
+        'Up to eight peaks by amplitude. Delays wrap at the period and sidelobes can appear. Padding refines the display only. Gating requires one port.')))
+    let focus = true, view
+    const range = () => {
+      if (!gates) return null
+      const center = $('gateCenter').valueAsNumber, width = $('gateWidth').valueAsNumber
+      return center >= 0 && center < r.period*1e9 && width >= 2*r.inverseSpan*1e9*(1-1e-13) &&
+        width <= r.period*1e9*(1+1e-13) ? [center,width] : null
+    }
+    drawEcho = () => {
+      const band = range()
+      view = envelopePlot($('echoPlot'),data.amplitude,r,focus,band,compare)
+      if (gates) {
+        r.peaks.forEach((p,i) => $('peak'+i).setAttribute('aria-pressed',
+          String(!!band && Math.abs(p.seconds*1e9-band[0]) < r.dt*5e8)))
+        $('keep').disabled = $('reject').disabled = !band
+        $('gatePosition').className = band ? 'good' : 'bad'
+        write('gatePosition',band ? tr('门中心','Center')+' · '+compact(distance(band[0]/1e9,r.vf),5)+' m' :
+          tr('请检查门中心和门宽范围','Check center and width limits'))
+        state.gatePrefs = band ? {centerNs:band[0],widthNs:band[1]} : null
+        r.gatePreview = band ? {center:band[0]/1e9,width:Math.min(r.period,Math.max(2*r.inverseSpan,band[1]/1e9))} : null
+      }
+    }
+    click('zoom',() => {
+      focus = !focus
+      write('zoom',focus ? tr('完整周期','Full period') : tr('聚焦峰值','Fit peaks'))
+      drawEcho()
+    })
+    click('traceCsv',() => download('wavebench-echo.csv',echoCsv(data,j === 0 || j === 3),'text/csv'))
+    if (gates) {
+      $('echoPlot').classList.add('selectTime')
+      const select = time => {
+        $('gateCenter').value = Number(time.toPrecision(14))
+        drawEcho()
+      }
+      r.peaks.forEach((p,i) => click('peak'+i,() => select(p.seconds*1e9)))
+      click('echoPlot',e => select(view.invert(e.clientX-$('echoPlot').getBoundingClientRect().left)))
+      for (const id of ['gateCenter','gateWidth']) listen(id,'input',drawEcho)
+      for (const mode of ['keep','reject']) click(mode,() => {
+        const {center,width} = r.gatePreview
+        const label = mode === 'keep' ? tr('保留门内','Kept gate') : tr('去除门内','Rejected gate')
+        processed(gate(net,center,width,mode),label+' · '+ns(center),{op:'gate',mode,center,width,channel:'S11'},'echo')
+      })
+    }
     drawEcho()
   }
   click('run',execute)
@@ -349,9 +471,11 @@ function calTab() {
     const id = ++ticket
     const fixtures = isFixture ? fixtureDemo() : {left:await read('leftFile'),
       right:two && $('rightFile').files.length ? await read('rightFile') : undefined}
-    if (id === ticket) processed(deembed(n,fixtures.left,fixtures.right),tr('去嵌结果','De-embedded'),
-      {op:'deembed',left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
-        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name})
+    if (id !== ticket) return
+    const {net,summary,gainDbByChannel} = fixtureNoise(n,fixtures.left,fixtures.right)
+    processed(net,tr('去嵌结果','De-embedded'),
+      {op:'deembed',noise:summary,left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
+        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name},'band',gainDbByChannel)
   })
   if (!two) click('osl',async () => {
     const id = ++ticket
@@ -386,7 +510,15 @@ function filterTab() {
   const half = Math.min(0.1*spec.center,spec.width/6)
   const lower = spec.kind === 'bandpass' ? spec.center-half : spec.center*(spec.kind === 'lowpass' ? 0.3 : 1.4)
   const upper = spec.kind === 'bandpass' ? spec.center+half : spec.center*(spec.kind === 'lowpass' ? 0.7 : 1.8)
-  html('result','<div class="scheme">'+schematic(model)+'</div>'+
+  const hp = halfPower(model.net)
+  const showHz = x => x === null ? '—' : hz(x)
+  const edges = hp ? pairSummary([[tr('下半功率点','Lower edge'),showHz(hp.lowerHz)],
+    [tr('上半功率点','Upper edge'),showHz(hp.upperHz)],
+    [tr('几何中心','Geometric center'),showHz(hp.centerHz)],[tr('带宽','Bandwidth'),showHz(hp.bandwidthHz)],
+    [tr('加载 Q','Loaded Q'),fmt(hp.loadedQ,3)]])+
+    hint(tr('以采样峰值为基准，在相邻功率样本间线性插值。扫频未覆盖的边界留空。',
+      'Interpolated in linear power relative to the sampled peak. Missing crossings are left blank.')) : ''
+  html('result',edges+'<div class="scheme">'+schematic(model)+'</div>'+
     '<div class="row">'+button('downloadSvg',tr('电路图 SVG','Schematic SVG'))+button('downloadBom',tr('元件表 CSV','BOM CSV'))+
     (spec.loss === 'esr' ? button('downloadSpice','ngspice · .cir',true) : '')+'</div>'+
     hint(tr('电路图省略损耗电阻。选固定 ESR 并重新生成，可导出 ngspice 网表。电阻由 f₀ 处的 Q 换算。',
@@ -404,7 +536,7 @@ function filterTab() {
   click('testFilter',() => {
     const params = [val('percent')/100,val('trials'),val('seed'),asHz('f1'),asHz('f2'),val('limit')]
     const result = sensitivity(spec,...params)
-    state.lastReport = {spec, parts:model.parts, result}
+    state.lastReport = {spec, parts:model.parts, halfPower:hp, result}
     html('experiment',pairSummary([[tr('通过次数','Passes'),result.passes+' / '+result.trials],
       [tr('中位插损','Median'),dbText(result.median)],['P95',dbText(result.p95)],
       [tr('最差插损','Worst'),dbText(result.worst.loss)+' @ '+hz(result.worst.freq)]]))
@@ -497,7 +629,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.0',name:title(),origin:state.origin,
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.1',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -559,3 +691,4 @@ for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
 example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
+if (firstDemo === 'cable') $('work').scrollIntoView({block:'center'})

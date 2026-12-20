@@ -78,6 +78,39 @@ def fixture_checks():
     verify("embedded_S", raw.s, embedded.s)
     verify("deembed_vs_skrf_S", stripped.s, recovered.s)
     verify("deembed_vs_dut_S", stripped.s, dut.s)
+    # Differentiate scikit-rf's cascaded inverse numerically, perturbing each
+    # measured complex input independently. Touchstone order is column major.
+    noise = json.loads(cli("noise", EX / "fixture-raw.s2p", EX / "fixture-left.s2p", EX / "fixture-right.s2p"))
+    accumulated = np.zeros_like(raw.s.real)
+    eps = 1e-5
+    for a, b in [(0, 0), (1, 0), (0, 1), (1, 1)]:
+        plus, minus = raw.copy(), raw.copy()
+        plus.s[:, a, b] += eps
+        minus.s[:, a, b] -= eps
+        jac = ((left.inv ** plus ** right.inv).s - (left.inv ** minus ** right.inv).s) / (2*eps)
+        accumulated += np.abs(jac)**2
+    expected = np.sqrt(accumulated).transpose(0, 2, 1).reshape(len(raw.f), 4)
+    verify("noise_gain_vs_skrf_difference", [p["gains"] for p in noise["samples"]], expected, 1e-8)
+    results["worst_noise_gain"] = noise["worst"]
+    # Verify the predicted small-error RMS against random physical perturbations
+    # of all four complex coefficients using independent scattering transfers.
+    rng = np.random.default_rng(1401)
+    trials, rms = 65536, 1e-4
+    mc = {"seed":1401, "draws_per_point":trials, "rms_input":rms, "points":[]}
+    for hz in [2.45e9, noise["worst"]["f"]]:
+        i = np.flatnonzero(raw.f == hz).item()
+        l_inv = np.linalg.inv(rf.network.s2t(left.s[i:i+1]))
+        r_inv = np.linalg.inv(rf.network.s2t(right.s[i:i+1]))
+        perturb = (rng.normal(size=(trials,2,2))+1j*rng.normal(size=(trials,2,2))) * rms / np.sqrt(2)
+        s = rf.network.t2s(l_inv @ rf.network.s2t(raw.s[i]+perturb) @ r_inv)
+        simulated = np.sqrt(np.mean(abs(s-recovered.s[i])**2, axis=0)).T.ravel()/rms
+        predicted = np.array(noise["samples"][i]["gains"])
+        relative = float(np.max(abs(simulated/predicted-1)))
+        if not np.isfinite(relative) or relative > 0.015:
+            raise AssertionError((hz, relative))
+        mc["points"].append({"frequency":hz, "predicted":predicted.tolist(),
+                             "simulated":simulated.tolist(), "max_relative_error":relative})
+    results["noise_monte_carlo"] = mc
     export = cli("csv", EX / "filter.s2p").splitlines()
     for port, i, j in [("S11", 0, 0), ("S21", 1, 0), ("S12", 0, 1), ("S22", 1, 1)]:
         column = export[0].split(",").index(port + "_delay_s")
@@ -138,6 +171,49 @@ def time_domain():
     verify("echo_amplitude", time["peakAmplitude"], amplitude[peak])
     verify("echo_delay_s", time["peakSeconds"], peak/(4096*(ref.f[1]-ref.f[0])), 1e-18)
     results["echo"] = time
+    trace = np.loadtxt(cli("trace", src, "S11", 0.66).splitlines(), delimiter=",", skiprows=1)
+    verify("echo_full_trace", trace[:, 2], amplitude)
+    indices = [p["bin"] for p in time["peaks"]]
+    if len(indices) != 2:
+        raise AssertionError("Expected two separated peaks")
+    verify("echo_known_delays_s", trace[indices, 0], [24e-9, 7e-9], time["dt"]/2)
+    verify("echo_meters", trace[:, 1], trace[:, 0]*299792458*0.66/2)
+
+
+def gate_checks():
+    rng = np.random.default_rng(14)
+    results["gating"] = []
+    with tempfile.TemporaryDirectory() as temp:
+        for size in [17, 256, 801, 2049]:
+            src = Path(temp) / "complex.s1p"
+            f = 1.2e9 + 2.5e6*np.arange(size)
+            z = 0.15*(rng.normal(size=size) + 1j*rng.normal(size=size))
+            if size == 801:
+                src = EX / "cable.s1p"
+                z = rf.Network(str(src)).s[:, 0, 0]
+            else:
+                np.savetxt(src, np.column_stack((f, z.real, z.imag)), header="Hz S RI R 75", comments="# ")
+            count = 1 << (4*size - 1).bit_length()
+            period = 1/np.diff(f)[0]
+            t = np.arange(count)*period/count
+            width = 12/(f[-1]-f[0])
+            for center in [0.0, 7e-9, period-1e-9]:
+                delta = np.abs((t-center+period/2) % period - period/2)
+                mask = np.cos(np.pi/2*np.clip((delta-width/4)/(width/4), 0, 1))**2
+                expected = np.fft.fft(np.fft.ifft(z, count)*mask)[:size]
+                keep = network("gate", src, "keep", center, width).s[:, 0, 0]
+                reject = network("gate", src, "reject", center, width).s[:, 0, 0]
+                verify("windowed_complex_S11", keep, expected, 1e-12)
+                verify("rejected_complex_S11", reject, z-expected, 1e-12)
+                verify("gate_recombination", keep+reject, z, 1e-12)
+                results["gating"].append({"n":size, "center_s":float(center), "width_s":float(width),
+                    "peak_error":float(np.max(abs(keep-expected)))})
+                if size == 801 and center == 7e-9:
+                    def envelope(s):
+                        return np.abs(np.fft.ifft(np.hanning(size)*s, count))*count/np.hanning(size).sum()
+                    original, after = envelope(z), envelope(keep)
+                    results["cable_7ns_gate"] = [{"bin":i, "before":float(original[i]), "after":float(after[i])}
+                                                  for i in [72, 246]]
 
 
 if __name__ == "__main__":
@@ -146,6 +222,7 @@ if __name__ == "__main__":
     calibration_checks()
     independent_matching()
     time_domain()
+    gate_checks()
     text = json.dumps(results, indent=2, allow_nan=False) + "\n"
     if len(sys.argv) == 2:
         Path(sys.argv[1]).write_text(text, encoding="utf8")

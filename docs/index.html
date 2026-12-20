@@ -68,7 +68,7 @@ i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;b
 .range span{white-space:nowrap}
 input[type=range]{padding:0;accent-color:var(--green);width:100%;height:5px}
 nav{overflow:auto;display:flex;gap:18px;border-bottom:1px solid var(--edge);padding:0 21px}
-nav button{font-size:14px;padding:16px 4px;border-radius:0;border-bottom:2px solid transparent}
+nav button{flex:none;font-size:14px;padding:16px 4px;border-radius:0;border-bottom:2px solid transparent}
 nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
 #work{padding:20px 24px 24px}
 .row{flex-wrap:wrap;gap:12px;margin:12px 0;align-items:end}
@@ -87,6 +87,13 @@ input[type=file]{font-size:12px}
 #lesson{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:13px 18px;background:#0f2727;border:1px solid #234e49;border-radius:10px;margin:0 0 14px}
 #lesson strong{color:var(--green);margin-right:12px}
 #lesson span{font-size:13px;color:#c3d9d7}
+#gainPanel{padding:15px 21px;margin:0 0 14px}
+#gainPanel .canvas{height:226px}
+#gainPanel .hint{margin:5px 0}
+#gainValues{font:13px/1.6 var(--mono);flex-wrap:wrap;height:auto;gap:6px 18px}
+#gainValues span{white-space:nowrap}
+#gainValues b{display:inline-block;margin-right:5px;vertical-align:middle}
+#gainToggle[aria-expanded=true]{color:var(--green);border-color:var(--green)}
 #difference{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font:13px/1.6 var(--mono);margin-top:9px;border-top:1px solid var(--edge);padding-top:8px;color:var(--muted)}
 #difference b{color:var(--ink)}
 .table{overflow:auto}
@@ -95,7 +102,29 @@ td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--edge)}
 th{color:var(--muted);font-weight:500}
 td button{padding:3px 10px}
 #echobox{height:230px;margin-top:12px}
-#echoPlot{cursor:default}
+#echoPlot:not(.selectTime){cursor:default}
+.echoHeader,.echoLayout,.peaks{display:flex;align-items:center;gap:10px}
+.echoHeader{margin:22px 0 6px;border-top:1px solid var(--edge);padding-top:18px;flex-wrap:wrap}
+.echoHeader strong{font-size:16px}
+.echoHeader button{font-size:13px;padding:5px 11px}
+.echoLayout{gap:24px}
+.echoLayout #echobox{min-width:0;flex:1}
+.peaks{flex-direction:column;align-items:stretch;width:230px;max-height:240px;overflow:auto;padding:5px}
+.peak{display:flex;align-items:center;gap:14px;text-align:left;justify-content:flex-start;padding:10px 14px;font:14px/1.6 var(--mono)}
+.peak[aria-pressed=true]{border-color:var(--gold);background:#ffb46e09}
+.peak b{font-size:17px}
+.peak small{display:block;font-size:12px;color:var(--muted)}
+.peak small span{white-space:nowrap}
+#gatePosition{font:14px/1.5 var(--mono);padding:9px 0}
+.peakId{font-weight:600;color:var(--gold)}
+.gate{border-top:1px solid var(--edge);padding-top:14px}
+@media(max-width:760px){
+ .echoLayout{display:block}
+ .peaks{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:5px 2px}
+ .peak{display:block;padding:7px 9px;white-space:normal;text-align:left;min-width:0}
+ .peakId{display:block;font-size:12px}.peak b{font-size:15px}.peak small{font-size:11px;line-height:1.4}
+ .echoHeader strong{font-size:14px}.echoHeader button{padding:4px 8px}
+}
 #mobileHelp{display:none}
 .scheme{overflow:auto;background:#0c161c;border-radius:10px}
 .scheme svg{display:block;margin:auto}
@@ -122,11 +151,14 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
  .readout,.lab{margin-top:10px}.strip{flex-wrap:wrap;gap:10px}.marker{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}
  .marker input{width:55%;font-size:16px}.value{font-size:16px}#values{display:grid;grid-template-columns:1fr 1fr}
  .legend{gap:10px}.seg button{padding:4px 8px}h2{font-size:15px}.muted{font-size:12px}
- nav{padding:0 10px;gap:9px}nav button{font-size:13px}#work{padding:14px}.row{gap:8px}.row label{max-width:100%;min-width:42%}
+ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;gap:3px}
+ nav button{font-size:clamp(11px,3.1vw,13px);padding:9px 1px;border:0;border-radius:6px}
+ nav button[aria-pressed=true]{background:#163733}#work{padding:14px}.row{gap:8px}.row label{max-width:100%;min-width:42%}
  footer{font-size:10px;letter-spacing:0}.range{gap:7px}.range span{font-size:10px}
 }
 @media(max-width:500px){
  #mobileHelp{display:inline-flex;padding:5px}
+ footer{flex-wrap:wrap;gap:4px 12px}footer>span:last-child{white-space:nowrap}
  #help{display:none}.top button{padding:7px}.top #import svg{display:none}.top .primary{gap:0}.brand{font-size:17px}
  #values>div:last-child{grid-column:1/-1}.value{font-size:17px}.row label{flex-basis:43%}
 }
@@ -160,6 +192,15 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
   </div>
   <div id="lesson" hidden></div>
   <div id="notice" role="status" hidden></div>
+  <section id="gainPanel" class="panel" hidden>
+    <div class="bar">
+      <h2 data-en="De-embedding noise gain">去嵌噪声增益</h2>
+      <button id="gainCsv" data-en="Export gain CSV">增益 CSV</button>
+    </div>
+    <div id="gainValues" class="legend"></div>
+    <div class="canvas"><canvas id="gainPlot" aria-label="逐频点噪声增益 / Noise gain in dB"></canvas></div>
+    <p class="hint" data-en="Click the plot to move the shared marker. A gain of 20 dB multiplies small RMS errors by ten. Fixture errors are excluded.">点选曲线可同步移动下方频标。20 dB 表示小扰动的均方根放大 10 倍，未计入夹具误差。</p>
+  </section>
   <div class="plots">
     <section class="panel graph">
       <div class="bar">
@@ -203,7 +244,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>
   </section>
-  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.0</span></footer>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.1</span></footer>
 </main>
 <dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
 <script type="module">// src/complex
@@ -281,12 +322,20 @@ function connect([a, c, b, d], [p, r, q, t]) {
 
 // Solve measured = fixture ** DUT without dividing by DUT transmission.
 // This remains defined for a transmission zero inside the DUT.
-function strip([a, c, b, d], [u, w, v, x]) {
+function strip([a, c, b, d], [u, w, v, x], observe) {
   check(Math.min(abs(c), abs(b)) >= 1e-5, 'Fixture transmission below −100 dB')
   const du = sub(u, a)
   const denom = add(mul(b, c), mul(d, du))
   check(abs(denom) > 1e-12, 'Unstable fixture inversion')
   const h = div(one, denom)
+  if (observe) {
+    const coupling = mul(d,h)
+    observe({
+      row:[mul(c,h), w ? mul(w,coupling) : zero],
+      col:[mul(b,h), v ? mul(v,coupling) : zero],
+      denominator:abs(denom), transmission:Math.min(abs(b),abs(c))
+    })
+  }
   const s11 = mul(du, h)
   if (!w) return [s11]
   return [s11, mul(mul(w, b), h), mul(mul(v, c), h), sub(x, mul(mul(w, v), mul(d, h)))]
@@ -299,15 +348,19 @@ function cascade(left, right) {
   return transform(right, (s, f, i) => connect(left.points[i].s, s))
 }
 
-function deembed(measured, left, right) {
+function deembed(measured, left, right, observe) {
   compatible(measured, left)
   if (right) {
     check(measured.ports === 2, 'Right fixture requires a two-port DUT')
     compatible(measured, right)
   }
   return transform(measured, (s, f, i) => {
-    const d = strip(left.points[i].s, s)
-    return right ? flip(strip(flip(right.points[i].s), flip(d))) : d
+    let first, second
+    const d = strip(left.points[i].s,s,observe && (stage => { first = stage }))
+    const result = right ? flip(strip(flip(right.points[i].s),flip(d),
+      observe && (stage => { second = stage }))) : d
+    if (observe) observe(f,first,second)
+    return result
   })
 }
 
@@ -592,6 +645,7 @@ function inspect(net) {
   }
   if (ports === 2) {
     result.peakS21dB = find(1, true)
+    result.halfPower = halfPower(net)
     result.relative3dB = intervals(points, p => abs(p.s[1]) > 0 && level(p.s[1]) >= result.peakS21dB.value - 3)
     result.maxReciprocityError = extreme(points, p => abs(sub(p.s[1], p.s[2])))
   }
@@ -640,63 +694,259 @@ function calibrate(raw, open, short, load) {
   })
 }
 
+// Interpolate the first half-power crossings around the sampled S21 maximum.
+// This is a descriptive estimate only. The screen() decision stays discrete.
+function halfPower(net) {
+  check(net.ports === 2,'Half-power bandwidth needs transmission data')
+  const p = net.points
+  const power = i => abs(p[i].s[1])**2
+  let peak = 0
+  for (let i = 1; i < p.length; i++) if (power(i) > power(peak)) peak = i
+  const half = power(peak)/2
+  if (half === 0) return null
+  function cross(direction) {
+    for (let i = peak+direction; i >= 0 && i < p.length; i += direction) {
+      if (power(i) > half) continue
+      const j = i-direction
+      return p[i].f+(p[j].f-p[i].f)*(half-power(i))/(power(j)-power(i))
+    }
+    return null
+  }
+  const lowerHz = cross(-1), upperHz = cross(1)
+  const both = lowerHz !== null && upperHz !== null && upperHz > lowerHz
+  const centerHz = both ? Math.sqrt(lowerHz*upperHz) : null
+  const bandwidthHz = both ? upperHz-lowerHz : null
+  return {peakHz:p[peak].f, lowerHz, upperHz, centerHz, bandwidthHz,
+    loadedQ:both && centerHz > 0 ? centerHz/bandwidthHz : null}
+}
+
+// src/noise
+
+// At a fixed frequency, differentiate the inverse with the fixtures held fixed.
+// dD = A dM Bᵀ. A and B have form [[k, 0], [-t, 1]] for the left removal.
+// A right removal reverses both axes and premultiplies by [[1,-v],[0,q]].
+// The RMS gain of one output is the product of the corresponding row norms.
+function rowNorms([k,t], right) {
+  if (!right) return [abs(k), Math.hypot(1,abs(t))]
+  const [q,v] = right
+  return [Math.hypot(abs(add(k,mul(v,t))),abs(v)),abs(q)*Math.hypot(1,abs(t))]
+}
+
+function fixtureNoise(measured, left, right, detail = false) {
+  const thresholdDb = 20
+  let worst = null, run = null, above = 0
+  const intervals = [], samples = []
+  const gainDbByChannel = Array.from({length:measured.ports**2},() => new Float64Array(measured.points.length))
+  let index = 0
+  const net = deembed(measured,left,right,(f,a,b) => {
+    const [x,y] = rowNorms(a.row,b?.row)
+    const [u,v] = rowNorms(a.col,b?.col)
+    const gains = measured.ports === 1 ? [x*u] : [x*u,y*u,x*v,y*v]
+    for (let j = 0; j < gains.length; j++) {
+      check(gains[j] > 0 && Number.isFinite(gains[j]),'Invalid noise gain')
+      gainDbByChannel[j][index] = 20*Math.log10(gains[j])
+    }
+    const gain = Math.max(...gains)
+    const gainDb = gainDbByChannel[gains.indexOf(gain)][index++]
+    if (!worst || gain > worst.gain) worst = {f,channel:channels[gains.indexOf(gain)],gain,gainDb}
+    if (gainDb >= thresholdDb) {
+      if (!run) {
+        run = {start:f,stop:f,samples:0}
+        intervals.push(run)
+      }
+      run.stop = f
+      run.samples++
+      above++
+    } else run = null
+    if (detail) samples.push({f,gains,leftDenominator:a.denominator,leftTransmission:a.transmission,
+      rightDenominator:b?.denominator,rightTransmission:b?.transmission})
+  })
+  const summary = {worst,thresholdDb,above,intervals}
+  return {net,summary,gainDbByChannel,...(detail ? {samples} : {})}
+}
+
+function noiseCsv(net, gainDbByChannel) {
+  const names = channels.slice(0,net.ports**2)
+  const header = ['Hz',...names.map(name => name+'_gain_dB')].join(',')
+  const rows = net.points.map(({f},i) => [f,...gainDbByChannel.map(column => column[i])].join(','))
+  return [header,...rows].join('\n')+'\n'
+}
+
 // src/time
 
-// Radix-2 DIT, positive exponent for frequency-to-time conversion.
-function fft(input, inverse = false) {
-  const n = input.length
+// Keep only the last transform's twiddle factors. The scratch space belongs to
+// the caller, so producing the envelope never allocates a pair per butterfly.
+let twiddles
+function radix2(re, im, inverse) {
+  const n = re.length
   check(n && !(n & (n-1)), 'FFT length must be a power of two')
-  const a = input.slice()
+  if (twiddles?.n !== n) {
+    const cos = new Float64Array(n/2), sin = new Float64Array(n/2)
+    for (let i = 0; i < n/2; i++) {
+      cos[i] = Math.cos(tau*i/n)
+      sin[i] = Math.sin(tau*i/n)
+    }
+    twiddles = {n, cos, sin}
+  }
+  const {cos, sin} = twiddles
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1
     for (; j & bit; bit >>= 1) j ^= bit
     j ^= bit
-    if (i < j) [a[i], a[j]] = [a[j], a[i]]
+    if (i < j) {
+      const r = re[i], v = im[i]
+      re[i] = re[j]
+      im[i] = im[j]
+      re[j] = r
+      im[j] = v
+    }
   }
-  for (let size = 2; size <= n; size *= 2) {
-    for (let j = 0; j < size/2; j++) {
-      const w = polar(1, (inverse ? 1 : -1)*tau*j/size)
-      for (let k = j; k < n; k += size) {
-        const t = mul(w, a[k+size/2])
-        a[k+size/2] = sub(a[k], t)
-        a[k] = add(a[k], t)
+  const sign = inverse ? 1 : -1
+  for (let half = 1; half < n; half *= 2) {
+    const step = n/(2*half)
+    for (let start = 0; start < n; start += 2*half) {
+      for (let i = start, j = 0; i < start+half; i++, j += step) {
+        const k = i+half
+        const a = cos[j], b = sign*sin[j]
+        const r = a*re[k] - b*im[k], v = a*im[k] + b*re[k]
+        re[k] = re[i]-r
+        im[k] = im[i]-v
+        re[i] += r
+        im[i] += v
       }
     }
   }
-  return inverse ? a.map(z => scale(z, 1/n)) : a
+  if (inverse) for (let i = 0; i < n; i++) {
+    re[i] /= n
+    im[i] /= n
+  }
+}
+
+function fft(input, inverse = false) {
+  const re = Float64Array.from(input,z => z[0])
+  const im = Float64Array.from(input,z => z[1])
+  radix2(re,im,inverse)
+  return Array.from(re,(r,i) => [r,im[i]])
+}
+
+function timeGrid(net, padding) {
+  const p = net.points, n = p.length
+  check(n >= 4, 'Time view needs four or more points')
+  check([1,2,4].includes(padding), 'Invalid padding')
+  const span = p.at(-1).f - p[0].f
+  const df = span / (n - 1)
+  check(df > 0 && Number.isFinite(1/df) &&
+    p.every(({f}, i) => Math.abs(f - p[0].f - i * df) <= df * 1e-5),
+    'Time view needs a uniformly spaced frequency grid')
+  const size = 2 ** Math.ceil(Math.log2(n * padding))
+  return {size, dt:1/(size*df), period:1/df, inverseSpan:1/span}
+}
+
+function impulse(net, channel, window, size) {
+  check(['hann','rect'].includes(window), 'Invalid window')
+  check(Number.isInteger(channel) && channel >= 0 && channel < net.ports**2, 'Unavailable channel')
+  const re = new Float64Array(size), im = new Float64Array(size)
+  const p = net.points
+  let sum = 0
+  for (let i = 0; i < p.length; i++) {
+    const w = window === 'rect' ? 1 : (1 - Math.cos(tau*i/(p.length-1)))/2
+    sum += w
+    re[i] = p[i].s[channel][0]*w
+    im[i] = p[i].s[channel][1]*w
+  }
+  radix2(re,im,true)
+  return {re,im,sum}
 }
 
 // One period of the analytic bandpass envelope. No DC extrapolation.
 function echo(net, channel = 0, window = 'hann', padding = 4) {
-  const p = net.points
-  const n = p.length
-  check(n >= 4, 'Time view needs four or more points')
-  check(['hann','rect'].includes(window) && [1,2,4].includes(padding), 'Invalid window or padding')
-  check(Number.isInteger(channel) && channel >= 0 && channel < net.ports**2, 'Unavailable channel')
-  const span = p.at(-1).f - p[0].f
-  const df = span / (n - 1)
-  check(p.every(({f}, i) => Math.abs(f - p[0].f - i * df) <= df * 1e-5),
-    'Time view needs a uniformly spaced frequency grid')
-  const size = 2 ** Math.ceil(Math.log2(n * padding))
-  const data = Array(size).fill(zero)
-  let sum = 0
-  for (let i = 0; i < n; i++) {
-    const w = window === 'rect' ? 1 : (1 - Math.cos(tau*i/(n-1)))/2
-    sum += w
-    data[i] = scale(p[i].s[channel], w)
+  const {size, ...grid} = timeGrid(net,padding)
+  const {re,im,sum} = impulse(net,channel,window,size)
+  const amplitude = new Float64Array(size)
+  let peak = 0, floor = Infinity
+  for (let i = 0; i < size; i++) {
+    amplitude[i] = Math.hypot(re[i],im[i]) * size / sum
+    if (amplitude[i] > amplitude[peak]) peak = i
+    floor = Math.min(floor,amplitude[i])
   }
-  const amplitude = fft(data, true).map(z => abs(z) * size / sum)
-  let peak = 0
-  amplitude.forEach((v, i) => { if (v > amplitude[peak]) peak = i })
-  const dt = 1 / (size * df)
-  return {dt, period:1/df, inverseSpan:1/span, amplitude,
-    peakSeconds:amplitude[peak] > 0 ? peak * dt : null, peakAmplitude:amplitude[peak]}
+  return {...grid, amplitude, peakAmplitude:amplitude[peak],
+    peakSeconds:amplitude[peak]-floor > amplitude[peak]*1e-12 ? peak*grid.dt : null}
 }
 
 function distance(seconds, velocityFactor, reflection = true) {
   check(Number.isFinite(seconds) && seconds >= 0 && Number.isFinite(velocityFactor) &&
     velocityFactor > 0 && velocityFactor <= 1, 'Expected nonnegative time and 0 < VF ≤ 1')
   return seconds * 299792458 * velocityFactor / (reflection ? 2 : 1)
+}
+
+function analyzeEcho(net, channel, vf, window = 'hann', thresholdDb = window === 'hann' ? -24 : -12) {
+  check(Number.isFinite(thresholdDb) && thresholdDb >= -100 && thresholdDb <= 0, 'Expected −100 to 0 dBc')
+  const reflection = channel === 0 || channel === 3
+  const factor = distance(1,vf,reflection)
+  const {amplitude, ...r} = echo(net,channel,window)
+  const n = amplitude.length
+  const minimumSpacing = (window === 'hann' ? 2 : 1)*r.inverseSpan
+  const cutoff = r.peakAmplitude * 10**(thresholdDb/20)
+  const peaks = []
+  if (r.peakSeconds !== null) {
+    // Eight passes bound memory even for noise. Local maxima and separation
+    // use a circular grid, including the sample at the reference plane.
+    const maxima = []
+    for (let i = 0; i < n; i++) {
+      const v = amplitude[i]
+      if (v >= cutoff && v > amplitude[(i+n-1)%n] && v >= amplitude[(i+1)%n]) maxima.push(i)
+    }
+    for (let rank = 0; rank < 8; rank++) {
+      let best = -1
+      for (let k = 0; k < maxima.length; k++) {
+        const i = maxima[k]
+        if (i < 0) continue
+        if (rank) {
+          const delta = Math.abs(i-peaks[rank-1].bin)
+          if (Math.min(delta,n-delta)*r.dt < minimumSpacing) { maxima[k] = -1; continue }
+        }
+        if (best === -1 || amplitude[i] > amplitude[best]) best = i
+      }
+      if (best === -1) break
+      const seconds = best*r.dt
+      peaks.push({bin:best, seconds, meters:seconds*factor, amplitude:amplitude[best],
+        relativeDb:20*Math.log10(amplitude[best]/r.peakAmplitude)})
+    }
+  }
+  return {amplitude, report:{...r, vf, window, thresholdDb, minimumSpacing, peaks,
+    meters:r.peakSeconds === null ? null : r.peakSeconds*factor}}
+}
+
+function echoCsv({amplitude,report:r},reflection) {
+  const factor = distance(1,r.vf,reflection)
+  const lines = ['time_s,distance_m,envelope']
+  for (let i = 0; i < amplitude.length; i++) {
+    const t = i*r.dt
+    lines.push(t+','+t*factor+','+amplitude[i])
+  }
+  return lines.join('\n')+'\n'
+}
+
+// Gate complex samples before computing the magnitude. The carrier offset
+// cancels on returning to the original frequency grid. Pass + reject = input.
+function gate(net, center, width, mode = 'keep') {
+  check(net.ports === 1, 'Gating requires a one-port sweep')
+  const {size,dt,period,inverseSpan} = timeGrid(net,4)
+  check(Number.isFinite(center) && center >= 0 && center < period, 'Gate center must lie in [0, period)')
+  check(Number.isFinite(width) && width >= 2*inverseSpan && width <= period,
+    'Gate width must lie between 2/BW and one period')
+  check(['keep','reject'].includes(mode), 'Expected keep or reject')
+  const {re,im} = impulse(net,0,'rect',size)
+  for (let i = 0; i < size; i++) {
+    const d = Math.abs(i*dt-center)
+    const x = 4*Math.min(d,period-d)/width
+    const mask = x <= 1 ? 1 : x >= 2 ? 0 : (1 + Math.cos(Math.PI*(x-1)))/2
+    const weight = mode === 'keep' ? mask : 1-mask
+    re[i] *= weight
+    im[i] *= weight
+  }
+  radix2(re,im,false)
+  return transform(net,(_,f,i) => [[re[i],im[i]]])
 }
 
 // src/match
@@ -832,10 +1082,10 @@ function design(net, centerHz, {bandPct = 5, q = 60, tolerance = 0.05} = {}) {
 
 // src/lab
 
-function sweep(name, start, stop, count, ports, z0, model) {
+function sweep(name, start, stop, count, ports, z0, model, anchor = null) {
   check(Number.isInteger(count) && count >= 2 && count <= 100001, 'Invalid point count')
   const points = Array.from({length:count}, (_, i) => {
-    const f = start + (stop-start) * i / (count-1)
+    const f = anchor ? anchor.f+(i-anchor.index)*(stop-start)/(count-1) : start + (stop-start) * i / (count-1)
     return {f, s:model(f)}
   })
   return validate({name, ports, z0, points})
@@ -880,8 +1130,20 @@ function filter(options = {}) {
   const esrHz = spec.loss === 'esr' ? center : null
   check(qL >= 1 && qC >= 1, 'Expected positive component Q ≥ 1')
   const span = kind === 'bandpass' ? Math.min(center*0.95, 1.5*width) : 0.95*center
-  const net = sweep('Butterworth · ' + kind, center-span, center+span, count, 2, z0, f =>
-    parts.reduce((s, p) => connect(s, element(p, f, z0, p.type === 'L' ? qL : qC, 1, esrHz)), line(f,0)))
+  let stop = center+span, anchor = null
+  if (kind === 'bandpass') {
+    // f_high - f_low = BW, f_high * f_low = center². Extend only when
+    // the symmetric range leaves less than 15% of BW above the upper edge.
+    const target = Math.hypot(center,width/2) + 0.65*width
+    if (target > stop) {
+      const index = Math.floor((count-1)*span/(target-center+span))
+      check(index > 0,'Wide bandpass sweep needs at least four points to include the center')
+      anchor = {f:center,index}
+      stop = center+(count-1-index)*span/index
+    }
+  }
+  const net = sweep('Butterworth · ' + kind, center-span, stop, count, 2, z0, f =>
+    parts.reduce((s, p) => connect(s, element(p, f, z0, p.type === 'L' ? qL : qC, 1, esrHz)), line(f,0)),anchor)
   return {net, parts, spec}
 }
 
@@ -1224,7 +1486,7 @@ function nice(x) {
   return [1,2,2.5,5,10].find(t => t*s >= x)*s
 }
 
-function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
+function frame(canvas, {x0,x1,low,high,unit,yUnit,regions = [],pins = [],limit = null}, seriesList, marker, band) {
   const {ctx,w,h} = context(canvas)
   const left = 52, right = w-14, bottom = h-31, top = 23
   const step = nice((high-low)/5.5)
@@ -1233,6 +1495,14 @@ function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
   const X = x => x0 === x1 ? (left+right)/2 : left+(right-left)*(x-x0)/(x1-x0)
   const Y = y => bottom-(bottom-top)*(y-low)/(high-low)
   const n = Math.max(2,Math.min(8, Math.floor((right-left)/84)))
+  for (const [a,b] of regions) {
+    if (a >= x1 || b <= x0) continue
+    const l = X(Math.max(a,x0)), r = X(Math.min(b,x1))
+    ctx.fillStyle = '#ffb67217'
+    ctx.fillRect(l,top,r-l,bottom-top)
+    if (a >= x0) segment(ctx,l,top,l,bottom,'#ffb6729c')
+    if (b <= x1) segment(ctx,r,top,r,bottom,'#ffb6729c')
+  }
   if (band) {
     ctx.fillStyle = '#6ce7c010'
     ctx.fillRect(X(band[0]),top,X(band[1])-X(band[0]),bottom-top)
@@ -1251,18 +1521,23 @@ function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
     label(ctx,left-10,Y(y)+4,compact(Math.abs(y)<step/1000 ? 0 : y), 'right')
   }
   label(ctx,left-10,11,yUnit,'right')
+  if (limit !== null && limit >= low && limit <= high) {
+    ctx.setLineDash([5,5])
+    segment(ctx,left,Y(limit),right,Y(limit),'#ff9488')
+    ctx.setLineDash([])
+  }
   ctx.save()
   ctx.beginPath()
   ctx.rect(left-1,top-2,right-left+2,bottom-top+4)
   ctx.clip()
-  for (const {xs,ys,color,dashed,fill} of seriesList) {
+  for (const {xs,ys,color,dashed,fill,phase} of seriesList) {
     ctx.beginPath()
     let pen = false
     for (let i = 0; i < xs.length; i++) {
       const v = ys[i]
       if (v === null) { pen = false; continue }
       const x = X(xs[i]), y = Y(v)
-      if (pen) ctx.lineTo(x,y)
+      if (pen && !(phase && Math.abs(v-ys[i-1]) > 180)) ctx.lineTo(x,y)
       else ctx.moveTo(x,y)
       pen = true
     }
@@ -1283,6 +1558,11 @@ function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
     ctx.setLineDash([])
   }
   ctx.restore()
+  for (const {x,y,text} of pins) {
+    if (x < x0 || x > x1) continue
+    dot(ctx,X(x),Y(y),ink[1])
+    label(ctx,X(x),Y(y)-11,text,'center',ink[1])
+  }
   const invert = px => x0+(x1-x0)*Math.max(0,Math.min(1,(px-left)/(right-left)))
   if (marker === null) return {invert}
   const restore = markerLayer(ctx)
@@ -1332,7 +1612,7 @@ function responsePlot(canvas, state) {
           high = Math.max(high,ys[i])
         }
       }
-      traces.push({xs,ys,color:ink[j],dashed:data !== net,fill:data === net && mode === 'mag' && (j === 1 || net.ports === 1)})
+      traces.push({xs,ys,color:ink[j],dashed:data !== net,phase:mode === 'phase',fill:data === net && mode === 'mag' && (j === 1 || net.ports === 1)})
     }
   }
   if (!Number.isFinite(low)) { low = -1; high = 1 }
@@ -1419,6 +1699,65 @@ function smithPlot(canvas, {net, overlay, port, index}) {
   return {invert,mark}
 }
 
+// Retain the extrema of every horizontal bucket in their original order. This
+// bounds canvas work without skipping a narrow return between display pixels.
+function envelopePlot(canvas, amplitude, r, focus, gateRange, compare) {
+  const dt = r.dt*1e9
+  const n = amplitude.length
+  const margin = Math.ceil(8*r.inverseSpan/r.dt)
+  const bins = r.peaks.map(p => p.bin)
+  if (compare) bins.push(...compare.report.peaks.map(p => p.bin))
+  const first = focus && bins.length ? Math.max(0,Math.min(...bins)-margin) : 0
+  const last = focus && bins.length ? Math.min(n-1,Math.max(...bins)+margin) : n-1
+  const step = Math.max(1,Math.ceil((last-first+1)/Math.max(1,canvas.clientWidth)))
+  function bucket(amplitude, dashed) {
+    const xs = [], ys = []
+    function point(i) {
+      xs.push(i*dt)
+      ys.push(amplitude[i])
+    }
+    for (let i = first; i <= last; i += step) {
+      let lo = i, hi = i
+      for (let j = i+1; j <= last && j < i+step; j++) {
+        if (amplitude[j] < amplitude[lo]) lo = j
+        if (amplitude[j] > amplitude[hi]) hi = j
+      }
+      if (i === first && lo !== first && hi !== first) point(first)
+      point(Math.min(lo,hi))
+      if (lo !== hi) point(Math.max(lo,hi))
+    }
+    if (xs.at(-1) !== last*dt) point(last)
+    return {xs,ys,color:dashed ? ink[3] : ink[0],fill:!dashed,dashed}
+  }
+  const series = [bucket(amplitude,false)]
+  if (compare) series.unshift(bucket(compare.amplitude,true))
+  const regions = []
+  if (gateRange) {
+    const [center,width] = gateRange
+    for (const k of [-1,0,1]) {
+      const mid = center+k*r.period*1e9
+      regions.push([mid-width/2,mid+width/2])
+    }
+  }
+  const pins = r.peaks.map((p,i) => ({x:p.bin*dt,y:p.amplitude,text:'P'+(i+1)}))
+  return frame(canvas,{x0:first*dt,x1:last*dt,low:0,high:Math.max(r.peakAmplitude,compare?.report.peakAmplitude||0)*1.12||1,
+    unit:'ns',yUnit:'|h|',regions,pins},series,null)
+}
+
+function gainPlot(canvas, net, gains, index, limit) {
+  const [scale,unit] = freqUnit(net.points.at(-1).f)
+  const xs = net.points.map(p => p.f/scale)
+  let low = 0, high = 0
+  const traces = gains.map((ys,j) => {
+    for (const y of ys) { low = Math.min(y,low); high = Math.max(y,high) }
+    return {xs,ys,color:ink[j]}
+  })
+  const pad = Math.max(0.5,0.05*(high-low))
+  const {invert,mark} = frame(canvas,{x0:xs[0],x1:xs.at(-1),low:low-pad,high:high+pad,unit,yUnit:'dB',limit},
+    traces,{index})
+  return {invert:px => invert(px)*scale,mark}
+}
+
 // web/app
 
 const $ = id => document.getElementById(id)
@@ -1473,7 +1812,7 @@ const demos = {
 }
 const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
   band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
-let plotView, smithView, drawEcho, ticket = 0
+let plotView, smithView, gainView, drawEcho, ticket = 0
 const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
 function refreshLabels() {
   document.documentElement.lang = english ? 'en' : 'zh-CN'
@@ -1509,6 +1848,34 @@ function heading() {
       $(fx ? 'strip' : 'osl').click()
     },true)
   }
+  const noise = state.steps.at(-1)?.noise
+  $('gainPanel').hidden = !noise || !state.gainOpen
+  if (noise) {
+    const {worst,above,thresholdDb} = noise
+    $('lesson').hidden = false
+    html('lesson','<div><strong>'+tr('最大噪声增益','Peak noise gain')+' · '+worst.channel+' '+
+      fmt(worst.gain)+'× @ '+hz(worst.f)+'</strong><span>'+
+      tr('各通道独立等强小扰动，夹具固定。','Independent equal RMS errors with fixed fixtures. ')+
+      '<b class="'+(above?'warn':'')+'">≥ '+thresholdDb+' dB · '+above+tr(' 点',' samples')+'</b></span></div>'+
+      '<div class="bar">'+button('gainToggle',tr('噪声曲线','Noise plot'))+
+      button('worstNoise',tr('定位该频点','Go to peak'))+'</div>')
+    $('gainToggle').setAttribute('aria-expanded',String(!!state.gainOpen))
+    $('gainToggle').setAttribute('aria-controls','gainPanel')
+    click('gainToggle',() => {
+      state.gainOpen = !state.gainOpen
+      $('gainToggle').setAttribute('aria-expanded',String(state.gainOpen))
+      $('gainPanel').hidden = !state.gainOpen
+      drawGain()
+    },true)
+    click('worstNoise',() => {
+      state.port = ['S22','S12'].includes(worst.channel) ? 3 : 0
+      const j = channels.indexOf(worst.channel)
+      if (!state.active.includes(j)) state.active.push(j)
+      heading()
+      draw()
+      setMarker(nearest(net,worst.f))
+    },true)
+  }
   write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
     compact(net.z0,6)+' Ω'].join('   ·   '))
   $('undo').disabled = !state.history.length
@@ -1529,7 +1896,23 @@ function heading() {
     $('traces').append(e)
   }
 }
+function drawGain(markerOnly = false) {
+  if ($('gainPanel').hidden) { gainView = null; return }
+  const {net,index,gains} = state
+  const threshold = state.steps.at(-1).noise.thresholdDb
+  if (markerOnly && gainView) gainView.mark(index)
+  else gainView = gainPlot($('gainPlot'),net,gains,index,threshold)
+  html('gainValues','<span class="teal">'+hz(net.points[index].f)+'</span>'+gains.map((column,j) =>
+    '<span><b style="--trace:'+ink[j]+'"></b>'+channels[j]+' <span class="'+(column[index] >= threshold ? 'warn' : '')+
+    '">'+fmt(column[index])+' dB</span></span>').join(''))
+}
+click('gainPlot',e => {
+  if (gainView) setMarker(nearest(state.net,gainView.invert(e.clientX-$('gainPlot').getBoundingClientRect().left)))
+},true)
+click('gainCsv',() => download('wavebench-noise.csv',noiseCsv(state.net,state.gains),'text/csv'),true)
+
 function draw(markerOnly = false) {
+  drawGain(markerOnly)
   const {net,index,port} = state
   const {f,s} = net.points[index]
   const gamma = s[port]
@@ -1547,19 +1930,28 @@ function draw(markerOnly = false) {
   $('slider').value = index
   $('freq').value = mhz(f)
   write('smithInfo',channels[port]+'   ·   |Γ| '+fmt(abs(gamma),4)+'   ·   Z₀ '+compact(net.z0)+' Ω')
-  const cols = [[channels[port],dbText(level(gamma))]]
-  if (net.ports === 2) cols.push([port ? 'S12':'S21',dbText(level(s[port ? 2 : 1]))])
+  const mode = state.mode
+  const unit = {mag:'dB',phase:'°',delay:'ns'}[mode]
+  const formatSample = v => v === null ? '—' : mode === 'mag' ? dbText(v) : fmt(v,mode === 'delay' ? 4 : 2)+' '+unit
+  const readout = j => [channels[j],formatSample(samples(net,mode,j)[index])]
+  const cols = [readout(port)]
+  if (net.ports === 2) cols.push(readout(port ? 2 : 1))
   cols.push(['VSWR',abs(gamma) === 1 ? '∞' : fmt(vswr(gamma))],
     ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
   html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
-    v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+    v.replace(/ (dB|Ω|ns|°)$/, ' <small>$1</small>')+'</div></div>').join(''))
   $('difference').hidden = !state.overlay
   if (state.overlay) {
-    const p = state.overlay.points[nearest(state.overlay,f)]
+    const idx = nearest(state.overlay,f)
+    const p = state.overlay.points[idx]
     const compare = j => {
-      const before = level(p.s[j]), after = level(s[j])
-      const delta = before <= -300 || after <= -300 ? '—' : ((after-before > 0 ? '+' : '') + fmt(after-before)+' dB')
-      return '<span>'+channels[j]+' &nbsp;'+dbText(before)+' → '+dbText(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
+      const before = samples(state.overlay,mode,j)[idx], after = samples(net,mode,j)[index]
+      let delta = '—'
+      if (before !== null && after !== null && (mode !== 'mag' || Math.min(before,after) > -300)) {
+        const d = mode === 'phase' ? (after-before+540)%360-180 : after-before
+        delta = (d > 0 ? '+' : '')+fmt(d,mode === 'delay' ? 4 : 2)+' '+unit
+      }
+      return '<span>'+channels[j]+' &nbsp;'+formatSample(before)+' → '+formatSample(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
     }
     html('difference',p.f !== f ? tr('对比数据在此频率没有采样点，不计算差值。','No overlay sample here. No interpolation.') :
       '<span>'+tr('虚线 → 实线','Overlay → Current')+'</span>'+compare(port)+(net.ports===2 ? compare(port?2:1) : ''))
@@ -1574,16 +1966,19 @@ function setMarker(index) {
   draw(true)
 }
 
-function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null} = {}) {
+function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null, gains = null} = {}) {
   ticket++
   if (retain) {
     const {net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab} = state
-    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps})
+    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps,echoPrefs:state.echoPrefs,gatePrefs:state.gatePrefs,
+      gains:state.gains,gainOpen:state.gainOpen})
     if (state.history.length > 4) state.history.shift()
   } else state.history = []
   const index = retain && operation ? nearest(net,state.net.points[state.index].f) : Math.floor(net.points.length/2)
+  state.gatePrefs = null
+  if (operation?.op !== 'gate') state.echoPrefs = null
   state.steps = operation ? [...state.steps,operation] : [{origin, input:demo || net.name, spec}]
-  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',
+  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',gains,gainOpen:false,
     active:net.ports === 1 ? [0] : [0,1]})
   message()
   heading()
@@ -1593,9 +1988,9 @@ function example(key) {
   const [, , create, tab] = demos[key]
   show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
 }
-function processed(net, label, operation) {
+function processed(net, label, operation, tab = 'band', gains = null) {
   const old = state.net
-  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab:'band',operation})
+  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab,operation,gains})
   message(tr('已应用。可撤销回到上一步。','Applied. Undo restores the previous sweep.'))
 }
 
@@ -1669,28 +2064,93 @@ function bandTab() {
 }
 
 function echoTab() {
+  const net = state.net
+  const single = net.ports === 1
   controls(tr('等间距扫频的复带通包络。反射按往返路程计算，传输按单程计算。','Uniform grid, complex bandpass envelope. Reflection uses the round trip, transmission the one-way path.'),
-    choose(tr('通道','Trace'),'channel',channels.slice(0,state.net.ports**2).map(k => [k,k]))+
+    choose(tr('通道','Trace'),'channel',channels.slice(0,net.ports**2).map(k => [k,k]))+
     choose(tr('窗函数','Window'),'window',[['hann','Hann'],['rect',tr('矩形','Rectangular')]])+
-    field(tr('速度因子','Velocity factor'),'vf',0.66)+button('run',tr('计算回波','Compute'),true))
+    field(tr('速度因子','Velocity factor'),'vf',0.66)+
+    field(tr('峰值阈值','Threshold')+' · dBc','threshold',-24)+button('run',tr('计算回波','Compute'),true))
+  if (state.echoPrefs) {
+    for (const [id,v] of Object.entries(state.echoPrefs)) $(id).value = v
+  }
+  listen('window','change',() => { $('threshold').value = $('window').value === 'hann' ? -24 : -12 })
   const execute = () => {
     const j = channels.indexOf($('channel').value)
-    const vf = val('vf')
-    const win = $('window').value
-    const {amplitude,...r} = echo(state.net,j,win,state.net.points.length > 32768 ? 1 : 4)
-    const ratio = distance(1,vf,j===0||j===3)
+    const data = analyzeEcho(net,j,val('vf'),$('window').value,val('threshold'))
+    const r = {...data.report,channel:channels[j]}
+    state.echoPrefs = {channel:channels[j],vf:r.vf,window:r.window,threshold:r.thresholdDb}
     const ns = x => x === null ? '—' : compact(x*1e9,6)+' ns'
-    report({...r, channel:channels[j], window:win, vf},pairSummary([
-      [tr('峰值时间','Peak time'),ns(r.peakSeconds)],
-      [tr('对应距离','Distance'),r.peakSeconds === null ? '—' : compact(r.peakSeconds*ratio,5)+' m'],
-      [tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
-      [tr('周期','Period'),ns(r.period)]
-    ])+'<div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="Echo"></canvas></div>'+
-      hint(tr('超出周期的回波会折返。补零仅细化显示，峰值也会受窗函数和多个反射的影响。',
-        'Delays wrap at the period. Zero padding only refines the display. Windows and overlapping returns affect peak positions.')))
-    const xs = amplitude.map((_,i) => i*r.dt*1e9)
-    drawEcho = () => frame($('echoPlot'),{x0:0,x1:xs.at(-1),low:0,high:r.peakAmplitude||1,unit:'ns',yUnit:'|h|'},
-      [{xs,ys:amplitude,color:ink[0],fill:true}],null)
+    const gates = single && r.peaks.length > 0
+    const centerNs = state.gatePrefs?.centerNs ?? Number((r.peakSeconds*1e9).toPrecision(14))
+    const widthNs = state.gatePrefs?.widthNs ?? Number((Math.min(r.period,12*r.inverseSpan)*1e9).toPrecision(14))
+    const peakRows = r.peaks.map((p,i) => {
+      const stats = '<span class="peakId">P'+(i+1)+'</span><span><b>'+compact(p.meters,5)+' m</b>'+
+        '<small>'+ns(p.seconds)+' · <span>'+fmt(p.relativeDb,1)+' dBc</span></small></span>'
+      return gates ? '<button class="peak" id="peak'+i+'">'+stats+'</button>' : '<div class="peak">'+stats+'</div>'
+    }).join('')
+    const previous = state.steps.at(-1)
+    const compare = previous.op === 'gate' && state.history.length ?
+      analyzeEcho(state.history.at(-1).net,j,r.vf,r.window,r.thresholdDb) : null
+    const gateForm = gates ? '<div class="row gate">'+
+      field(tr('门中心','Center')+' · ns','gateCenter',centerNs)+
+      field(tr('门全宽','Full width')+' · ns','gateWidth',widthNs)+
+      button('keep',tr('仅保留门内','Keep gate'),true)+button('reject',tr('去除门内','Reject gate'))+
+      '<output id="gatePosition"></output></div>'+
+      hint(tr('点选峰值或图中位置可移动时间门。对原始复数 S11 施加余弦渐变门，边带可能失真。可撤销并对照原始曲线。'+
+        '门宽范围为 ','Pick a peak or click the plot to move the tapered gate on complex S11. Band edges may distort. Undo restores the sweep. Width range ')+
+        ns(2*r.inverseSpan)+' – '+ns(r.period)) : ''
+    report(r,'<div class="echoHeader"><strong>'+tr('回波定位','Echo locations')+'</strong><div class="grow"></div>'+
+      button('zoom',tr('完整周期','Full period'))+button('traceCsv',tr('时域 CSV','Trace CSV'))+'</div>'+
+      '<div class="echoLayout"><div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="'+tr('回波幅度','Echo amplitude')+'"></canvas></div>'+
+      '<div class="peaks">'+(peakRows || hint(tr('未检测到独立峰值','No isolated peaks')) )+'</div></div>'+
+      (compare ? hint(tr('虚线为本次门控前的回波，实线为处理结果。','Dashed envelope before gating, solid envelope after.')) : '')+
+      gateForm+pairSummary([[tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
+      [tr('最小峰间隔','Min spacing'),ns(r.minimumSpacing)],[tr('周期','Period'),ns(r.period)]])+
+      hint(tr('按幅值列出最多 8 个峰。超过周期的回波会折返，旁瓣也可能入选。补零仅细化显示。时间门仅适用于单端口。',
+        'Up to eight peaks by amplitude. Delays wrap at the period and sidelobes can appear. Padding refines the display only. Gating requires one port.')))
+    let focus = true, view
+    const range = () => {
+      if (!gates) return null
+      const center = $('gateCenter').valueAsNumber, width = $('gateWidth').valueAsNumber
+      return center >= 0 && center < r.period*1e9 && width >= 2*r.inverseSpan*1e9*(1-1e-13) &&
+        width <= r.period*1e9*(1+1e-13) ? [center,width] : null
+    }
+    drawEcho = () => {
+      const band = range()
+      view = envelopePlot($('echoPlot'),data.amplitude,r,focus,band,compare)
+      if (gates) {
+        r.peaks.forEach((p,i) => $('peak'+i).setAttribute('aria-pressed',
+          String(!!band && Math.abs(p.seconds*1e9-band[0]) < r.dt*5e8)))
+        $('keep').disabled = $('reject').disabled = !band
+        $('gatePosition').className = band ? 'good' : 'bad'
+        write('gatePosition',band ? tr('门中心','Center')+' · '+compact(distance(band[0]/1e9,r.vf),5)+' m' :
+          tr('请检查门中心和门宽范围','Check center and width limits'))
+        state.gatePrefs = band ? {centerNs:band[0],widthNs:band[1]} : null
+        r.gatePreview = band ? {center:band[0]/1e9,width:Math.min(r.period,Math.max(2*r.inverseSpan,band[1]/1e9))} : null
+      }
+    }
+    click('zoom',() => {
+      focus = !focus
+      write('zoom',focus ? tr('完整周期','Full period') : tr('聚焦峰值','Fit peaks'))
+      drawEcho()
+    })
+    click('traceCsv',() => download('wavebench-echo.csv',echoCsv(data,j === 0 || j === 3),'text/csv'))
+    if (gates) {
+      $('echoPlot').classList.add('selectTime')
+      const select = time => {
+        $('gateCenter').value = Number(time.toPrecision(14))
+        drawEcho()
+      }
+      r.peaks.forEach((p,i) => click('peak'+i,() => select(p.seconds*1e9)))
+      click('echoPlot',e => select(view.invert(e.clientX-$('echoPlot').getBoundingClientRect().left)))
+      for (const id of ['gateCenter','gateWidth']) listen(id,'input',drawEcho)
+      for (const mode of ['keep','reject']) click(mode,() => {
+        const {center,width} = r.gatePreview
+        const label = mode === 'keep' ? tr('保留门内','Kept gate') : tr('去除门内','Rejected gate')
+        processed(gate(net,center,width,mode),label+' · '+ns(center),{op:'gate',mode,center,width,channel:'S11'},'echo')
+      })
+    }
     drawEcho()
   }
   click('run',execute)
@@ -1761,9 +2221,11 @@ function calTab() {
     const id = ++ticket
     const fixtures = isFixture ? fixtureDemo() : {left:await read('leftFile'),
       right:two && $('rightFile').files.length ? await read('rightFile') : undefined}
-    if (id === ticket) processed(deembed(n,fixtures.left,fixtures.right),tr('去嵌结果','De-embedded'),
-      {op:'deembed',left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
-        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name})
+    if (id !== ticket) return
+    const {net,summary,gainDbByChannel} = fixtureNoise(n,fixtures.left,fixtures.right)
+    processed(net,tr('去嵌结果','De-embedded'),
+      {op:'deembed',noise:summary,left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
+        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name},'band',gainDbByChannel)
   })
   if (!two) click('osl',async () => {
     const id = ++ticket
@@ -1798,7 +2260,15 @@ function filterTab() {
   const half = Math.min(0.1*spec.center,spec.width/6)
   const lower = spec.kind === 'bandpass' ? spec.center-half : spec.center*(spec.kind === 'lowpass' ? 0.3 : 1.4)
   const upper = spec.kind === 'bandpass' ? spec.center+half : spec.center*(spec.kind === 'lowpass' ? 0.7 : 1.8)
-  html('result','<div class="scheme">'+schematic(model)+'</div>'+
+  const hp = halfPower(model.net)
+  const showHz = x => x === null ? '—' : hz(x)
+  const edges = hp ? pairSummary([[tr('下半功率点','Lower edge'),showHz(hp.lowerHz)],
+    [tr('上半功率点','Upper edge'),showHz(hp.upperHz)],
+    [tr('几何中心','Geometric center'),showHz(hp.centerHz)],[tr('带宽','Bandwidth'),showHz(hp.bandwidthHz)],
+    [tr('加载 Q','Loaded Q'),fmt(hp.loadedQ,3)]])+
+    hint(tr('以采样峰值为基准，在相邻功率样本间线性插值。扫频未覆盖的边界留空。',
+      'Interpolated in linear power relative to the sampled peak. Missing crossings are left blank.')) : ''
+  html('result',edges+'<div class="scheme">'+schematic(model)+'</div>'+
     '<div class="row">'+button('downloadSvg',tr('电路图 SVG','Schematic SVG'))+button('downloadBom',tr('元件表 CSV','BOM CSV'))+
     (spec.loss === 'esr' ? button('downloadSpice','ngspice · .cir',true) : '')+'</div>'+
     hint(tr('电路图省略损耗电阻。选固定 ESR 并重新生成，可导出 ngspice 网表。电阻由 f₀ 处的 Q 换算。',
@@ -1816,7 +2286,7 @@ function filterTab() {
   click('testFilter',() => {
     const params = [val('percent')/100,val('trials'),val('seed'),asHz('f1'),asHz('f2'),val('limit')]
     const result = sensitivity(spec,...params)
-    state.lastReport = {spec, parts:model.parts, result}
+    state.lastReport = {spec, parts:model.parts, halfPower:hp, result}
     html('experiment',pairSummary([[tr('通过次数','Passes'),result.passes+' / '+result.trials],
       [tr('中位插损','Median'),dbText(result.median)],['P95',dbText(result.p95)],
       [tr('最差插损','Worst'),dbText(result.worst.loss)+' @ '+hz(result.worst.freq)]]))
@@ -1909,7 +2379,7 @@ function saveMenu() {
     '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
   click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
   click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
-  click('json',() => download('wavebench.json',JSON.stringify({version:'1.0',name:title(),origin:state.origin,
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.1',name:title(),origin:state.origin,
     steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
 }
 
@@ -1971,5 +2441,6 @@ for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
 example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
+if (firstDemo === 'cable') $('work').scrollIntoView({block:'center'})
 </script>
 </body></html>

@@ -15,8 +15,8 @@ def run(*args, cwd=ROOT):
                           encoding="utf8", errors="replace", timeout=60).stdout
 
 
-def evaluate(binary, kind, order):
-    args = [kind, str(order), "2.45e9", "600e6", "50", "90", "250"]
+def evaluate(binary, kind, order, center="2.45e9", width="600e6"):
+    args = [kind, str(order), center, width, "50", "90", "250"]
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)
         netlist = run("node", "cli.mjs", "spice", *args)
@@ -35,7 +35,7 @@ def evaluate(binary, kind, order):
     b = float(max(abs(s21 - (ref[:, 3] + 1j * ref[:, 4]))))
     if not (a < 1e-7 and b < 1e-7):
         raise AssertionError((kind, order, a, b))
-    return {"kind":kind, "order":order, "S11":a, "S21":b}
+    return {"kind":kind, "order":order, "centerHz":float(center), "widthHz":float(width) if kind == "bandpass" else None, "S11":a, "S21":b}
 
 
 if __name__ == "__main__":
@@ -45,6 +45,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     rows = [evaluate(binary, kind, n) for kind in ("lowpass", "highpass", "bandpass") for n in range(1,10)]
+    rows.extend(evaluate(binary, "bandpass", n, "1e9", "2e9") for n in range(1, 10))
     result = {
         "version": next(s.strip("* ") for s in run(binary, "--version").splitlines() if "ngspice-" in s),
         "circuits": len(rows), "points": len(rows) * 501,

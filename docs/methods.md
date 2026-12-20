@@ -17,7 +17,7 @@ The reader implements a subset of the [IBIS Touchstone 2.0 specification](https:
 A marker snaps to one sample, with ties going to the lower frequency. The frequency plot connects the recorded points. The Smith chart draws the complex reflection coefficient Γ with normalized resistance and reactance circles. The other port is terminated at its reference impedance. An imported comparison is for visual inspection on the original frequency axis. It does not affect calculations.
 
 - Impedance is `Z₀(1 + Γ)/(1 − Γ)`. A near-open with `|1 − Γ| < 10⁻¹²` has no finite displayed impedance. VSWR uses `(1 + |Γ|)/(1 − |Γ|)` for passive loads with |Γ| < 1.
-- Levels use `20 log₁₀|S|`, floored at −300 dB. The default graph clips very deep nulls. The phase plot uses principal angles. Group delay is the negative derivative of phase with respect to angular frequency. For neighboring samples use the principal angle of the product of the new value with the complex conjugate of the previous one. The interior estimate weights each interval slope by the opposite interval length. Edges use one side. Nulls below 10⁻¹⁰ and half-turn ties invalidate the adjacent intervals. Larger phase steps alias. A finer sweep may be necessary.
+- Levels use `20 log₁₀|S|`, floored at −300 dB. The default graph clips very deep nulls. The phase plot uses principal angles. Phase differences wrap to [−180°, 180°). The marker and same-frequency overlay differences follow the active magnitude, phase or delay mode. Group delay is the negative derivative of phase with respect to angular frequency. For neighboring samples use the principal angle of the product of the new value with the complex conjugate of the previous one. The interior estimate weights each interval slope by the opposite interval length. Edges use one side. Nulls below 10⁻¹⁰ and half-turn ties invalidate the adjacent intervals. Larger phase steps alias. A finer sweep may be necessary.
 - The largest singular value is the square root of the larger eigenvalue of SᴴS. Values above 1 + 10⁻⁶ are flagged. The reciprocity diagnostic is |S21 − S12|. A warning alone does not identify the physical cause.
 - Joint margin in dB is the smaller of the S11 upper-limit margin and the S21 lower-limit margin. One-port checks omit S21. The exact requested band must be inside the sweep and contain at least one point. Only measured or modeled samples in the band are evaluated. No guarantee applies between points.
 
@@ -38,13 +38,30 @@ DUT22 = M22 − M21 M12 F22 / D
 
 Remove a right fixture by reversing both networks and flipping the result back. These equations tolerate a zero in DUT transmission. Fixture transmission below −100 dB in either direction or |D| ≤ 10⁻¹² stops the operation. Inversion can amplify noise above those limits. The guards do not estimate measurement uncertainty. All frequencies and references must agree exactly.
 
+### Noise propagation
+
+The `noise` command holds both fixtures fixed and linearizes the inverse. For a left fixture, the first-order error is `δDUT = A δM Bᵀ` with rows
+
+```text
+A = [[F21/D, 0], [−M21 F22/D, 1]]
+B = [[F12/D, 0], [−M12 F22/D, 1]]
+```
+
+For a second fixture, compute its factors using the reversed intermediate network and reversed fixture. Premultiply each first-stage factor by its second-stage counterpart with both axes reversed. With zero-mean independent additive errors of equal RMS in each measured complex S parameter, the RMS amplification for output ij is the product of the Euclidean norms of row i of the combined A and row j of the combined B. For a one-port it reduces to `|F12 F21 / D²|`. The web plot and its CSV report dB. The CLI JSON uses linear gains in Touchstone order and includes each stage’s minimum bidirectional transmission magnitude and |D|. The 20 dB flag marks 10× amplification in any term. It is a display threshold. Correlated errors, fixture uncertainty and nonlinear effects fall outside this model.
+
 ## Time view
 
 The Fourier transform takes the **complex bandpass envelope**. No DC term is invented. Apply a Hann or rectangular window, pad to a power of two, take the inverse FFT and scale magnitudes by transform length divided by window sum. The common start-frequency phase does not affect the envelope magnitude. At least four samples are required. A point deviating from the endpoint-defined grid by more than 10⁻⁵ frequency steps stops the transform.
 
-The display spans one period 1/Δf. The time bin is 1/(NFFT Δf). Separability depends on bandwidth and window. For a return at time t, distance is c·VF·t/2 for reflection and c·VF·t for transmission. This is an envelope peak estimate. Cable dispersion, overlapping echoes, wraparound and an incorrect velocity factor can bias it.
+The full trace spans one period 1/Δf. Both the UI and CLI choose the next power of two at or above four times the input length. The time bin is 1/(NFFT Δf). Separability depends on bandwidth and window. For a return at time t, distance is c·VF·t/2 for reflection and c·VF·t for transmission. This is an envelope peak estimate. Cable dispersion, overlapping echoes, wraparound and an incorrect velocity factor can bias it.
+
+The default view fits the reported peaks. The CSV always stores the full period. Peak detection ranks circular local maxima by amplitude. It retains up to eight, with defaults of −24 dBc for Hann and −12 dBc for rectangular. The minimum circular spacing is 2/BW and 1/BW, respectively. Flat traces within 10⁻¹² relative variation give no location. These rules can admit sidelobes and merge close returns.
+
+For one-port gating, transform the original complex S11 with a rectangular window. Let d be the shorter circular distance to the center, and W the full width in [2/BW, 1/Δf]. The mask is unity through W/4, then follows `(1 + cos(π(4d/W − 1)))/2` to zero at W/2. Reject uses the complementary mask. Take the forward transform and retain the original bins, frequencies and reference impedance. Neither the display window nor the absolute value enters reconstruction. Summing the two complex outputs restores the input to numerical precision. A finite sweep can distort band edges or introduce apparent passivity violations. Treat gating as a diagnostic. See [Keysight, Time Domain Analysis Using a Network Analyzer](https://www.keysight.com/us/en/assets/7018-01732/application-notes/5989-7808.pdf).
 
 ## Circuit design
+
+The `inspect` report uses `halfPower` to describe the contiguous S21 lobe around its largest sample. It linearly interpolates power |S21|² to half of that sample’s power on each side. Missing crossings yield nulls. The geometric center divided by the bandwidth gives loaded Q. Zero transmission has no peak. The separate `relative3dB` intervals and pass/fail checks use acquired samples. For Butterworth bandpass sweeps the ideal upper edge is `hypot(f₀, BW/2) + BW/2`. Wide sweeps extend at least 0.15 BW beyond it while preserving a uniform grid. The asymmetric extension requires at least four samples to retain the exact design center.
 
 For a normalized impedance r+jx, if r ≤ 1 then move in series to reactance t = ±√(r−r²), then cancel the parallel susceptance. The dual construction starts with normalized admittance g+jb if g ≤ 1. Both branches generate **source-to-load** element sequences. See [Steer, The L Matching Network](https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Fundamentals_of_Microwave_and_RF_Design_%28Steer%29/10%3A_Impedance_Matching/10.04%3A_The_L_Matching_Network).
 

@@ -2,10 +2,10 @@ import { abs, add, check, div, mul, one, polar, reflection, sub, tau } from './c
 import { cascade, connect, line, series, shunt, transform, validate } from './network.mjs'
 import { element } from './match.mjs'
 
-export function sweep(name, start, stop, count, ports, z0, model) {
+export function sweep(name, start, stop, count, ports, z0, model, anchor = null) {
   check(Number.isInteger(count) && count >= 2 && count <= 100001, 'Invalid point count')
   const points = Array.from({length:count}, (_, i) => {
-    const f = start + (stop-start) * i / (count-1)
+    const f = anchor ? anchor.f+(i-anchor.index)*(stop-start)/(count-1) : start + (stop-start) * i / (count-1)
     return {f, s:model(f)}
   })
   return validate({name, ports, z0, points})
@@ -50,8 +50,20 @@ export function filter(options = {}) {
   const esrHz = spec.loss === 'esr' ? center : null
   check(qL >= 1 && qC >= 1, 'Expected positive component Q ≥ 1')
   const span = kind === 'bandpass' ? Math.min(center*0.95, 1.5*width) : 0.95*center
-  const net = sweep('Butterworth · ' + kind, center-span, center+span, count, 2, z0, f =>
-    parts.reduce((s, p) => connect(s, element(p, f, z0, p.type === 'L' ? qL : qC, 1, esrHz)), line(f,0)))
+  let stop = center+span, anchor = null
+  if (kind === 'bandpass') {
+    // f_high - f_low = BW, f_high * f_low = center². Extend only when
+    // the symmetric range leaves less than 15% of BW above the upper edge.
+    const target = Math.hypot(center,width/2) + 0.65*width
+    if (target > stop) {
+      const index = Math.floor((count-1)*span/(target-center+span))
+      check(index > 0,'Wide bandpass sweep needs at least four points to include the center')
+      anchor = {f:center,index}
+      stop = center+(count-1-index)*span/index
+    }
+  }
+  const net = sweep('Butterworth · ' + kind, center-span, stop, count, 2, z0, f =>
+    parts.reduce((s, p) => connect(s, element(p, f, z0, p.type === 'L' ? qL : qC, 1, esrHz)), line(f,0)),anchor)
   return {net, parts, spec}
 }
 

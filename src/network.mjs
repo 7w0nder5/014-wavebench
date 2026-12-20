@@ -39,12 +39,20 @@ export function connect([a, c, b, d], [p, r, q, t]) {
 
 // Solve measured = fixture ** DUT without dividing by DUT transmission.
 // This remains defined for a transmission zero inside the DUT.
-export function strip([a, c, b, d], [u, w, v, x]) {
+export function strip([a, c, b, d], [u, w, v, x], observe) {
   check(Math.min(abs(c), abs(b)) >= 1e-5, 'Fixture transmission below −100 dB')
   const du = sub(u, a)
   const denom = add(mul(b, c), mul(d, du))
   check(abs(denom) > 1e-12, 'Unstable fixture inversion')
   const h = div(one, denom)
+  if (observe) {
+    const coupling = mul(d,h)
+    observe({
+      row:[mul(c,h), w ? mul(w,coupling) : zero],
+      col:[mul(b,h), v ? mul(v,coupling) : zero],
+      denominator:abs(denom), transmission:Math.min(abs(b),abs(c))
+    })
+  }
   const s11 = mul(du, h)
   if (!w) return [s11]
   return [s11, mul(mul(w, b), h), mul(mul(v, c), h), sub(x, mul(mul(w, v), mul(d, h)))]
@@ -57,15 +65,19 @@ export function cascade(left, right) {
   return transform(right, (s, f, i) => connect(left.points[i].s, s))
 }
 
-export function deembed(measured, left, right) {
+export function deembed(measured, left, right, observe) {
   compatible(measured, left)
   if (right) {
     check(measured.ports === 2, 'Right fixture requires a two-port DUT')
     compatible(measured, right)
   }
   return transform(measured, (s, f, i) => {
-    const d = strip(left.points[i].s, s)
-    return right ? flip(strip(flip(right.points[i].s), flip(d))) : d
+    let first, second
+    const d = strip(left.points[i].s,s,observe && (stage => { first = stage }))
+    const result = right ? flip(strip(flip(right.points[i].s),flip(d),
+      observe && (stage => { second = stage }))) : d
+    if (observe) observe(f,first,second)
+    return result
   })
 }
 

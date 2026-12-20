@@ -50,6 +50,7 @@ def smoke(browser):
 
     def layout():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (text("name"),page.viewport_size)
+        assert at("#tabs button").evaluate_all("items=>items.every(x=>x.scrollWidth <= x.clientWidth+1)")
         for key in ["response","smith"]:
             assert at("#"+key).evaluate("c=>c.width>100 && c.height>100 && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)")
 
@@ -71,6 +72,9 @@ def smoke(browser):
     at("#freq").press("Enter")
     for key in ["phase","delay","mag"]:
         at('[data-mode="'+key+'"]').click()
+        assert {"phase":"°", "delay":"ns", "mag":"dB"}[key] in text("values")
+        if key != "mag":
+            assert "dB" not in text("values")
     at('[data-port="3"]').click()
     assert "S22" in text("values")
     at('[data-trace="3"]').click()
@@ -92,7 +96,49 @@ def smoke(browser):
     assert "天线" in text("name")
     choose("cable")
     assert "2.3767" in text("result")
+    assert "0.69561" in text("peak1")
+    assert at(".peak").count() == 2
     save("echo")
+    if args.screens:
+        at(".lab").screenshot(path=args.screens / "echo-panel.png")
+    click("zoom")
+    at("#echoPlot").click(position={"x":160, "y":120})
+    assert float(value("gateCenter")) > 30
+    click("zoom")
+    click("peak1")
+    assert float(value("gateCenter")) == 7.03125
+    assert "0.69561" in text("gatePosition")
+    fill("gateWidth",0)
+    assert at("#keep").is_disabled()
+    assert at("#peak1").get_attribute("aria-pressed") == "false"
+    assert "检查" in text("gatePosition")
+    fill("gateWidth",6)
+    assert at("#keep").is_enabled()
+    assert len(download("traceCsv").splitlines()) == 4097
+    click("keep")
+    assert "门控前" in text("result") and "┄" in text("traces")
+    assert at(".peak").count() == 1 and "7.03125" in text("peak0")
+    click("export")
+    gated = json.loads(download("json"))
+    assert gated["steps"][-1]["mode"] == "keep"
+    assert gated["steps"][-1]["center"] == 7.03125e-9
+    assert len(gated["experiment"]["peaks"]) == 1
+    save("gated")
+    click("undo")
+    assert at(".peak").count() == 2
+    assert float(value("gateCenter")) == 7.03125
+    click("peak0")
+    fill("vf",0.8)
+    click("run")
+    click("reject")
+    assert float(value("vf")) == 0.8
+    assert at(".peak").count() == 1 and "7.03125" in text("peak0")
+    click("undo")
+    fill("threshold",-10)
+    click("run")
+    assert at(".peak").count() == 1
+    at("#window").select_option("rect")
+    assert float(value("threshold")) == -12
     fill("vf",2)
     click("run")
     assert "VF" in text("errors")
@@ -111,7 +157,26 @@ def smoke(browser):
     assert report["steps"][0]["input"] == "fixture"
     assert report["steps"][1]["op"] == "deembed"
     assert report["experiment"]["samples"] == 55
+    assert report["steps"][1]["noise"]["worst"]["channel"] == "S11"
+    assert "2.13" in text("lesson")
+    click("gainToggle")
+    assert "S22" in text("gainValues")
+    at("#gainPlot").click(position={"x":160,"y":140})
+    assert float(value("freq")) < 2000
+    click("worstNoise")
+    assert float(value("freq")) == 2939.6
+    assert "6.57 dB" in text("gainValues")
+    gain_rows = download("gainCsv").splitlines()
+    assert len(gain_rows) == 502
+    assert gain_rows[0] == "Hz,S11_gain_dB,S21_gain_dB,S12_gain_dB,S22_gain_dB"
+    assert "2939600000" in [row.split(",")[0] for row in gain_rows]
+    if args.screens:
+        at("#gainPanel").screenshot(path=args.screens / "noise.png")
+    for mode, unit in [("phase","°"), ("delay","ns")]:
+        at('[data-mode="'+mode+'"]').click()
+        assert unit in text("difference") and "dB" not in text("difference")
     choose("osl")
+    assert at("#gainPanel").is_hidden()
     click("osl")
     assert "OSL" in text("name")
     send("upload","fixture-raw.s2p")
@@ -161,6 +226,12 @@ def smoke(browser):
     assert len(download("downloadBom").splitlines()) == 7
     assert download("downloadSvg").startswith("<svg")
     save("circuit")
+    fill("center",1000)
+    fill("width",2000)
+    fill("order",1)
+    click("generate")
+    assert float(value("freq")) == 1000
+    assert "半功率" in text("result") and "加载 Q" in text("result")
     click("language")
     assert "Filter design" in text("tabs")
     choose("filter")
@@ -172,6 +243,20 @@ def smoke(browser):
         for key in ("band","filter","cal","echo","match","extract"):
             tab(key)
             layout()
+        choose("cable")
+        layout()
+        assert at("#peak1").is_visible()
+        if width == 390:
+            save("echo-mobile")
+            click("language")
+            layout()
+            save("echo-phone-zh")
+            click("language")
+        choose("fixture")
+        click("quick")
+        click("gainToggle")
+        layout()
+        assert at("#gainPanel").is_visible()
         choose("load")
         layout()
         choose("filter")
@@ -180,7 +265,7 @@ def smoke(browser):
     assert not errors, errors
     assert len(requests) == 1 and requests[0].startswith("file:"), requests
     page.close()
-    print("Edge UI passed: 5 widths, 6 tabs, 6 models, file import, OSL, fixtures, 7 downloads, no network")
+    print("Edge UI passed: 5 widths, 6 tabs, 6 models, file import, OSL, fixtures, gating, noise gain, 10 downloads, no network")
 
 
 with sync_playwright() as pw:

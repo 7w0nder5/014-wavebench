@@ -35,6 +35,7 @@ def run(browser, path):
     page.set_default_timeout(60000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: errors.append(r.url) if not r.url.startswith("file:") else None)
     page.goto(html.as_uri())
     start = perf_counter()
     page.locator("#upload").set_input_files(path)
@@ -61,12 +62,35 @@ def run(browser, path):
     page.locator('[data-tab="echo"]').click()
     page.locator("#echoPlot").wait_for()
     elapsed = perf_counter() - start
+    assert "0.190735 ns" in page.locator("#result").inner_text()
+    page.locator("#zoom").click()
+    page.locator("#zoom").click()
+    start = perf_counter()
+    if path.suffix == ".s1p":
+        page.locator("#keep").click()
+        page.locator("#name").filter(has_text="保留门内").wait_for()
+        assert "门控前" in page.locator("#result").inner_text()
+        operation = {"keep_gate_s":round(perf_counter()-start,3)}
+    else:
+        page.locator('[data-tab="cal"]').click()
+        # De-embedding the raw network from itself should give a through.
+        page.locator("#leftFile").set_input_files(path)
+        page.locator("#strip").click()
+        page.locator("#gainToggle").click()
+        page.locator("#gainPlot").wait_for()
+        assert "S22" in page.locator("#gainValues").inner_text()
+        assert "0.00 dB" in page.locator("#values").inner_text()
+        page.locator("#worstNoise").click()
+        operation = {"fixture_and_noise_s":round(perf_counter()-start,3)}
+    page.locator("#undo").click()
+    assert path.name == page.locator("#name").inner_text()
+    assert page.locator("#freq").input_value() == "1880"
     assert page.locator("#errors").is_hidden()
     assert not errors, errors
     page.close()
     return {"file":path.name,"bytes":path.stat().st_size,"import_s":round(opened,3),
             "marker_median_ms":round((drag[14]+drag[15])/2,2),"marker_p95_ms":round(drag[28],2),
-            "echo_s":round(elapsed,3)}
+            "echo_s":round(elapsed,3),**operation}
 
 
 with sync_playwright() as p, tempfile.TemporaryDirectory() as temp:

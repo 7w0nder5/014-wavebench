@@ -1,0 +1,121 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1115;--surface:#111b21;--ink:#edf3f5;--muted:#98aeb9;--edge:#25353e;--grid:#25363d;--green:#61e1bf;--gold:#ffb46e;--blue:#8ab5ff;--red:#ff9488;--mono:"Cascadia Mono",Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI",Arial,"Microsoft YaHei",sans-serif}
+.bound{max-width:1360px;width:93%;margin:auto}
+button,input,select{font:inherit;border-radius:7px;background:#17242b;color:var(--ink);border:1px solid #33434c;padding:7px 13px;min-width:0;max-width:100%}
+button,select,input[type=range]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.6;white-space:nowrap;font-weight:500}
+button:hover:not(:disabled),select:hover{border-color:var(--green);color:var(--green)}
+button:disabled{cursor:default;opacity:.43}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button.ghost{background:none;border-color:transparent;color:var(--muted)}
+button.primary{background:var(--green);color:#09221c;border-color:var(--green);font-weight:650}
+button.primary:hover:not(:disabled){background:#a3f5df;color:#0a2925}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--edge)}
+.top,.brand,.bar,.actions,.overview,.legend,.strip,.range,footer,.seg,.row{display:flex;align-items:center;gap:10px}
+.top{height:75px}
+.brand{font-size:23px;font-weight:690;letter-spacing:-1px}
+.brand svg{width:34px;color:var(--green)}
+.slug,footer,.eyebrow{font:12px/1.6 var(--mono);letter-spacing:1.25px}
+.slug{color:var(--muted);border-left:1px solid #34434b;padding-left:18px;margin-left:10px}
+.grow{flex:1}
+.overview,.bar,footer{justify-content:space-between}
+.overview{margin:26px 0 22px;flex-wrap:wrap}
+.identity{min-width:0;overflow-wrap:anywhere}
+.eyebrow{color:var(--green);font-weight:600}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,2vw,30px);letter-spacing:-.6px;line-height:1.4;margin:4px 0}
+h2{font-size:17px;font-weight:610}
+h3{font-size:15px;font-weight:600}
+.muted,.hint,.label,#smithInfo,footer,.range{color:var(--muted)}
+.muted,.range,#smithInfo{font:13px/1.6 var(--mono)}
+.plots{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(320px,1fr);gap:14px}
+.panel,dialog{border:1px solid var(--edge);background:var(--surface);border-radius:14px;min-width:0}
+.graph{padding:18px 22px 14px;display:flex;flex-direction:column;height:clamp(365px,40vh,480px)}
+.seg{padding:3px;gap:2px;background:var(--bg);border-radius:8px}
+.seg button,.legend button,nav button{padding:4px 12px;background:none;font-size:13px;color:var(--muted);border:0;border-radius:5px}
+.seg button[aria-pressed=true]{background:#253741;color:var(--ink)}
+.legend{margin:10px 0 0;gap:16px;flex-wrap:wrap;min-height:30px}
+.legend button{padding:2px;font:14px var(--mono)}
+.legend button[aria-pressed=true]{color:var(--ink)}
+.legend button[aria-pressed=false]{opacity:.6}
+.legend b{width:16px;border-top:2px solid var(--trace)}
+.legend button[aria-pressed=false] b{border-color:var(--muted);border-top-style:dotted}
+.legend .overlay{font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;display:block}
+.canvas{flex:auto;position:relative;min-height:0}
+canvas{display:block;position:absolute;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+#smithInfo{text-align:center}
+.readout,.lab{margin-top:14px}
+.readout{padding:16px 24px 12px}
+.strip{gap:24px}
+.marker{width:17%;flex-shrink:0}
+.label{display:block;font-size:12px;line-height:1.5;letter-spacing:.35px}
+.marker .label,.marker input{color:var(--green)}
+i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--green)}
+.marker input{font:600 20px var(--mono);width:100%;margin-top:4px;background:#0c171c;padding:6px 10px}
+#values{display:flex;justify-content:space-between;flex:1;gap:15px;flex-wrap:wrap}
+.value{font:600 clamp(17px,1.55vw,23px)/1.7 var(--mono);white-space:nowrap}
+.value small{color:var(--muted);font-weight:400;font-size:13px}
+.range{gap:18px;margin-top:10px;font-size:12px}
+.range span{white-space:nowrap}
+input[type=range]{padding:0;accent-color:var(--green);width:100%;height:5px}
+nav{overflow:auto;display:flex;gap:18px;border-bottom:1px solid var(--edge);padding:0 21px}
+nav button{font-size:14px;padding:16px 4px;border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#work{padding:20px 24px 24px}
+.row{flex-wrap:wrap;gap:12px;margin:12px 0;align-items:end}
+.row label{flex:1;min-width:115px;max-width:230px;font-size:13px;color:var(--muted)}
+.row input,.row select{display:block;width:100%;margin-top:5px;color:var(--ink);font:14px/1.6 var(--mono);padding:8px}
+input[type=file]{font-size:12px}
+.hint,#result,.note{font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+#result{margin-top:14px}
+.summary{display:flex;gap:12px 30px;flex-wrap:wrap;margin:12px 0}
+.summary strong,.num{font-family:var(--mono);font-size:15px}
+.good,.teal{color:var(--green)}
+.warn{color:var(--gold)}
+.bad,.note{color:var(--red)}
+#notice,#errors{padding:10px 16px;margin:0 0 14px;background:#1f2c33;border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere}
+#errors{color:var(--red);margin:0 22px 18px}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--edge)}
+th{color:var(--muted);font-weight:500}
+td button{padding:3px 10px}
+#echobox{height:230px;margin-top:12px}
+#echoPlot{cursor:default}
+#mobileHelp{display:none}
+.scheme{overflow:auto;background:#0c161c;border-radius:10px}
+.scheme svg{display:block;margin:auto}
+.lab h3{margin-top:18px}
+footer{padding:20px 0 34px;font-size:11px;letter-spacing:.45px;gap:20px}
+dialog{max-width:min(92vw,560px);color:inherit;padding:30px;line-height:1.9}
+dialog::backdrop{background:#04090bc9}
+dialog h2{margin-right:35px;font-size:21px}
+dialog h3{color:var(--green);margin-top:14px}
+dialog p{margin:8px 0;color:#bcccd4}
+dialog button.close{position:absolute;top:16px;right:16px;font-size:20px;padding:0;width:34px;height:34px}
+dialog button.save{display:flex;width:100%;margin-top:10px;padding:12px}
+body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:12px;border:2px dashed var(--green);display:grid;place-items:center;background:#091218ee;pointer-events:none;font:20px var(--mono)}
+@media(max-width:990px){
+ .bound{width:95%}.graph{padding:15px}.plots{grid-template-columns:minmax(0,1.55fr) minmax(275px,1fr)}
+ .strip{gap:14px}.marker{width:22%}#values{gap:10px 18px}.value{font-size:16px}.readout{padding:14px 16px}
+ .row label{max-width:45%}
+}
+@media(max-width:760px){
+ .bound{width:93%}.top{height:62px;gap:6px}.slug{display:none}.brand{font-size:19px;gap:7px}.brand svg{width:28px}
+ .top button,.actions button,.actions select{font-size:12px;padding:7px 9px}
+ .overview{margin:18px 0 14px;gap:14px}.actions{width:100%;gap:6px}.actions select{margin-left:auto;max-width:48%}
+ .plots{grid-template-columns:1fr;gap:10px}.graph{height:328px}.smith{height:316px}
+ .readout,.lab{margin-top:10px}.strip{flex-wrap:wrap;gap:10px}.marker{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}
+ .marker input{width:55%;font-size:16px}.value{font-size:16px}#values{display:grid;grid-template-columns:1fr 1fr}
+ .legend{gap:10px}.seg button{padding:4px 8px}h2{font-size:15px}.muted{font-size:12px}
+ nav{padding:0 10px;gap:9px}nav button{font-size:13px}#work{padding:14px}.row{gap:8px}.row label{max-width:100%;min-width:42%}
+ footer{font-size:10px;letter-spacing:0}.range{gap:7px}.range span{font-size:10px}
+}
+@media(max-width:500px){
+ #mobileHelp{display:inline-flex;padding:5px}
+ #help{display:none}.top button{padding:7px}.top #import svg{display:none}.top .primary{gap:0}.brand{font-size:17px}
+ #values>div:last-child{grid-column:1/-1}.value{font-size:17px}.row label{flex-basis:43%}
+}
+@media(max-width:365px){.brand svg{display:none}.seg button{font-size:11px}.top{gap:3px}.graph{padding:12px}.actions select{max-width:43%}}

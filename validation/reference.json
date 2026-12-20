@@ -1,0 +1,69 @@
+{
+  "scikit_rf": "2.3.0",
+  "numpy": "2.5.5",
+  "max_error": {
+    "import_Hz": 0.0,
+    "import_S": 4.0992328888961316e-16,
+    "import_Z0": 0.0,
+    "measured_min_S11_dB": 0.0,
+    "measured_min_S11_Hz": 0.0,
+    "reference75_S": 6.028088101324206e-13,
+    "embedded_S": 4.965068306494546e-16,
+    "deembed_vs_skrf_S": 9.550499576785472e-16,
+    "deembed_vs_dut_S": 5.551115123125783e-16,
+    "delay_s": 3.672681919735443e-22,
+    "sigma": 4.440892098500626e-16,
+    "OSL_vs_skrf_S": 1.336885555457667e-15,
+    "OSL_vs_dut_S": 4.710277376051326e-16,
+    "matched_S": 7.791361360319882e-16,
+    "load_power": 3.3306690738754696e-16,
+    "echo_amplitude": 1.1102230246251565e-16,
+    "echo_delay_s": 3.308722450212111e-24
+  },
+  "ring slot measured.s1p": {
+    "points": 101,
+    "minS11": {
+      "f": 85849999997.5,
+      "value": -23.120194973048772
+    }
+  },
+  "ind.s2p": {
+    "points": 10,
+    "minS11": {
+      "f": 1000000000,
+      "value": -23.699762866634657
+    }
+  },
+  "files": [
+    "delay_short.s1p",
+    "ring slot measured.s1p",
+    "ro,1.s1p",
+    "ro,2.s1p",
+    "ro,3.s1p",
+    "short.s1p",
+    "wr1p5,short.s1p",
+    "wr2p2,delayshort.s1p",
+    "wr2p2,short.s1p",
+    "ind.s2p",
+    "line.s2p",
+    "ntwk1.s2p",
+    "open.s2p",
+    "ring slot.s2p",
+    "short.s2p",
+    "wr1p5,line.s2p",
+    "wr2p2,line.s2p",
+    "wr2p2,line1.s2p"
+  ],
+  "points": 2735,
+  "coefficients": 5813,
+  "echo": {
+    "dt": 9.765625e-11,
+    "period": 4e-07,
+    "inverseSpan": 5e-10,
+    "peakSeconds": 2.4023437499999998e-08,
+    "peakAmplitude": 0.4793201140743663,
+    "channel": "S11",
+    "vf": 0.66,
+    "meters": 2.3766749746523437
+  }
+}

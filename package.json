@@ -1,0 +1,14 @@
+{
+  "name": "wavebench-rf",
+  "version": "1.0.0",
+  "description": "Offline S-parameter analysis, fixture removal and matching",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node cli.mjs inspect examples/filter.s2p",
+    "soak": "node tools/soak.mjs"
+  }
+}

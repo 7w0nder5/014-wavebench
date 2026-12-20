@@ -1,0 +1,485 @@
+import { abs, check, impedance } from '../src/complex.mjs'
+import { deembed, extend, renormalize } from '../src/network.mjs'
+import { channels, nearest, vswr, screen, inspect, calibrate, level, csv } from '../src/measure.mjs'
+import { parseTouchstone, touchstone, fileLimit, numberToken } from '../src/touchstone.mjs'
+import { echo, distance } from '../src/time.mjs'
+import { applyMatch, design } from '../src/match.mjs'
+import { filter, loadDemo, fixtureDemo, cableDemo, oslDemo, sensitivity } from '../src/lab.mjs'
+import { bom, spice, schematic } from '../src/circuit.mjs'
+import { compact, frequency, ink, frame, responsePlot, smithPlot } from './plots.mjs'
+
+const $ = id => document.getElementById(id)
+const all = selector => [...document.querySelectorAll(selector)]
+let english = false
+const tr = (zh,en) => english ? en : zh
+const fmt = (x, d = 2) => x === null ? '—' : Math.abs(x) >= 1e6 ? x.toExponential(2) : x.toFixed(d)
+const pct = x => fmt(x*100,1)+'%'
+const hz = x => frequency(x,6)
+const mhz = x => Number((x/1e6).toPrecision(15))
+const dbText = x => (x <= -300 ? '≤−300' : fmt(x))+' dB'
+const textZ = z => z ? fmt(z[0]) + (z[1] < 0 ? ' − j' : ' + j') + fmt(Math.abs(z[1])) : '∞'
+const write = (id,text) => { $(id).textContent = text }
+const html = (id,markup) => { $(id).innerHTML = markup }
+const listen = (id,event,fn) => $(id).addEventListener(event,fn)
+const press = (selector,fn) => all(selector).forEach(e => e.setAttribute('aria-pressed', String(fn(e))))
+const field = (label,id,value,step='any') =>
+  '<label>'+label+'<input id="'+id+'" type="number" step="'+step+'" value="'+value+'"></label>'
+const choose = (label,id,rows) => '<label>'+label+'<select id="'+id+'">'+
+  rows.map(([key,title]) => '<option value="'+key+'">'+title+'</option>').join('')+'</select></label>'
+const button = (id,label,primary=false) => '<button id="'+id+'" class="'+(primary?'primary':'')+'">'+label+'</button>'
+const hint = text => '<p class="hint">'+text+'</p>'
+const pairSummary = rows => '<div class="summary">'+rows.map(([key,value]) =>
+  '<div><span class="label">'+key+'</span><strong>'+value+'</strong></div>').join('')+'</div>'
+const asTable = (names,rows) => '<div class="table"><table><thead><tr>'+names.map(s => '<th>'+s+'</th>').join('')+
+  '</tr></thead><tbody>'+rows.map(row => '<tr>'+row.map(v => '<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const val = id => numberToken($(id).value)
+function message(text = '', error = false) {
+  const target = $(error ? 'errors' : 'notice')
+  target.hidden = !text
+  target.textContent = text
+}
+function protect(fn, upper = false) {
+  return async event => {
+    try {
+      message('', !upper)
+      await fn(event)
+    } catch (err) {
+      message((upper ? tr('操作失败 · ','Error · ') : '') + err.message, !upper)
+    }
+  }
+}
+const click = (id,fn,upper) => listen(id,'click',protect(fn,upper))
+
+const demos = {
+  filter:['2.45 GHz 带通滤波器','2.45 GHz bandpass filter',() => filter().net,'band'],
+  load:['天线等效负载','Antenna equivalent',loadDemo,'match'],
+  cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
+  fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
+  osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
+}
+const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
+  band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
+let plotView, smithView, drawEcho, ticket = 0
+const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
+function refreshLabels() {
+  document.documentElement.lang = english ? 'en' : 'zh-CN'
+  for (const e of all('[data-en]')) {
+    if (!e.dataset.zh) e.dataset.zh = e.textContent
+    e.textContent = english ? e.dataset.en : e.dataset.zh
+  }
+  write('language',english ? '中' : 'EN')
+  $('example').replaceChildren(new Option(tr('载入示例','Examples'),''),...Object.entries(demos).map(([k,d]) =>
+    new Option(d[english ? 1 : 0], k)))
+}
+function heading() {
+  const {net,origin} = state
+  const source = {
+    demo:tr('仿真示例','SIMULATION'), file:tr('本地文件','LOCAL FILE'),
+    processed:tr('处理结果','PROCESSED'), design:tr('电路仿真','CIRCUIT MODEL')
+  }[origin]
+  write('source',source+'   /   S'+net.ports+'P')
+  write('name',title())
+  write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
+    compact(net.z0,6)+' Ω'].join('   ·   '))
+  $('undo').disabled = !state.history.length
+  $('ports').hidden = net.ports === 1
+  press('[data-mode]',e => e.dataset.mode === state.mode)
+  press('[data-port]',e => +e.dataset.port === state.port)
+  $('slider').max = net.points.length-1
+  write('lo',hz(net.points[0].f))
+  write('hi',hz(net.points.at(-1).f))
+  html('traces',channels.slice(0,net.ports**2).map((name,j) =>
+    '<button data-trace="'+j+'" aria-pressed="'+state.active.includes(j)+'"><b style="--trace:'+ink[j]+'"></b>'+name+'</button>').join(''))
+  if (state.overlay) {
+    const e = document.createElement('button')
+    e.className = 'overlay'
+    e.textContent = '┄ '+state.overlay.name+' ×'
+    e.title = tr('移除对比','Remove overlay')
+    e.onclick = () => { state.overlay = null; heading(); draw() }
+    $('traces').append(e)
+  }
+}
+function draw(markerOnly = false) {
+  const {net,index,port} = state
+  const {f,s} = net.points[index]
+  const gamma = s[port]
+  const z = impedance(gamma,net.z0)
+  const visible = ['response','smith'].every(id => $(id).clientWidth && $(id).clientHeight)
+  if (!visible) {
+    plotView = smithView = null
+  } else if (markerOnly && plotView && smithView) {
+    plotView.mark(index)
+    smithView.mark(index)
+  } else {
+    plotView = responsePlot($('response'),state)
+    smithView = smithPlot($('smith'),state)
+  }
+  $('slider').value = index
+  $('freq').value = mhz(f)
+  write('smithInfo',channels[port]+'   ·   |Γ| '+fmt(abs(gamma),4)+'   ·   Z₀ '+compact(net.z0)+' Ω')
+  const cols = [[channels[port],dbText(level(gamma))]]
+  if (net.ports === 2) cols.push([port ? 'S12':'S21',dbText(level(s[port ? 2 : 1]))])
+  cols.push(['VSWR',abs(gamma) === 1 ? '∞' : fmt(vswr(gamma))],
+    ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
+  html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
+    v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+}
+function setMarker(index) {
+  state.index = index
+  if ($('target')) {
+    $('target').value = mhz(state.net.points[index].f)
+    clearReport()
+  }
+  draw(true)
+}
+
+function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null} = {}) {
+  ticket++
+  if (retain) {
+    const {net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab} = state
+    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps})
+    if (state.history.length > 4) state.history.shift()
+  } else state.history = []
+  const index = retain && operation ? nearest(net,state.net.points[state.index].f) : Math.floor(net.points.length/2)
+  state.steps = operation ? [...state.steps,operation] : [{origin, input:demo || net.name, spec}]
+  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',
+    active:net.ports === 1 ? [0] : [0,1]})
+  message()
+  heading()
+  renderTab()
+}
+function example(key) {
+  const [, , create, tab] = demos[key]
+  show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
+}
+function processed(net, label, operation) {
+  const old = state.net
+  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab:'band',operation})
+  message(tr('已应用。可撤销回到上一步。','Applied. Undo restores the previous sweep.'))
+}
+
+async function readLocal(file) {
+  check(file && file.size <= fileLimit, tr('请选择不超过 24 MiB 的文件','Select a file up to 24 MiB'))
+  return parseTouchstone(await file.text(),file.name)
+}
+async function loadLocal(file, overlay = false) {
+  const id = ++ticket
+  const net = await readLocal(file)
+  if (id !== ticket) return
+  if (!overlay) return show(net)
+  const ref = state.net
+  check(ref.ports === net.ports && ref.z0 === net.z0, tr('叠加需要相同端口数和参考阻抗','Match port count and reference impedance first'))
+  check(net.points.at(-1).f >= ref.points[0].f && net.points[0].f <= ref.points.at(-1).f,
+    tr('两组数据没有重叠频带','No overlapping frequencies'))
+  state.overlay = net
+  heading()
+  draw()
+}
+
+function clearReport() {
+  if ($('result')) html('result','')
+  state.lastReport = null
+  drawEcho = null
+  message('',true)
+  if (state.band) { state.band = null; draw() }
+}
+function report(obj, markup) {
+  state.lastReport = obj
+  html('result',markup)
+}
+function controls(text, form) {
+  html('work',hint(text)+'<div class="row">'+form+'</div><div id="result" aria-live="polite"></div>')
+  for (const e of all('#work input,#work select')) e.addEventListener('input',clearReport)
+}
+function asHz(id,net = state.net) {
+  const x = val(id)*1e6
+  const f = net.points[nearest(net,x)].f
+  return Math.abs(x-f) <= 1e-14*Math.max(1,f) ? f : x
+}
+function bandTab() {
+  const n = state.net
+  const center = n.points[state.index].f
+  const lesson = state.steps[0].origin === 'demo' && ['filter','fixture'].includes(state.steps[0].input)
+  const span = lesson ? 1e8 : (n.points.at(-1).f - n.points[0].f)*0.1
+  const two = n.ports === 2
+  controls(tr('仅检查频带内已采集的频点。图中浅色区域为检查范围。','Limits apply to acquired points inside the shaded band.'),
+    field(tr('起点','Start')+' · MHz','start',mhz(Math.max(n.points[0].f,center-span)))+
+    field(tr('终点','Stop')+' · MHz','stop',mhz(Math.min(n.points.at(-1).f,center+span)))+
+    field('S11 ≤ dB','rl',-10)+(two ? field('S21 ≥ dB','il',-2) : '')+button('run',tr('检查频带','Check band'),true))
+  const overview = inspect(n)
+  const execute = () => {
+    const r = screen(n, {startHz:asHz('start'),stopHz:asHz('stop'),s11MaxDb:val('rl'),s21MinDb:two ? val('il') : undefined})
+    state.band = [r.startHz,r.stopHz]
+    const margin = r.worstMarginDb
+    const rows = [[tr('采样判定','Samples'),r.pass ? '<span class="good">'+tr('通过','PASS')+'</span>' :
+      '<span class="bad">'+tr('超限','FAIL')+'</span>'],[tr('检查点数','Checked'),r.samples],
+      [tr('最小裕量','Min margin'),fmt(margin.value)+' dB @ '+hz(margin.f)],
+      [tr('全扫频最大奇异值','Sweep σ max'),fmt(overview.peakSigma.value,5)],
+      [tr('全扫频无源性超限点','σ > 1.000001'),overview.nonPassive]]
+    const bad = r.failing.length ? hint(tr('超限区间','Violations')+' · '+
+      r.failing.slice(0,10).map(v => hz(v.start)+' – '+hz(v.stop)).join(' / ')+(r.failing.length>10?' …':''))
+      +button('jump',tr('定位最低裕量','Go to worst margin')) : ''
+    report(r,pairSummary(rows)+bad)
+    if (bad) click('jump',() => setMarker(nearest(n,margin.f)))
+    draw()
+  }
+  click('run',execute)
+  execute()
+}
+
+function echoTab() {
+  controls(tr('等间距扫频的复带通包络。反射按往返路程计算，传输按单程计算。','Uniform grid, complex bandpass envelope. Reflection uses the round trip, transmission the one-way path.'),
+    choose(tr('通道','Trace'),'channel',channels.slice(0,state.net.ports**2).map(k => [k,k]))+
+    choose(tr('窗函数','Window'),'window',[['hann','Hann'],['rect',tr('矩形','Rectangular')]])+
+    field(tr('速度因子','Velocity factor'),'vf',0.66)+button('run',tr('计算回波','Compute'),true))
+  const execute = () => {
+    const j = channels.indexOf($('channel').value)
+    const vf = val('vf')
+    const win = $('window').value
+    const {amplitude,...r} = echo(state.net,j,win,state.net.points.length > 32768 ? 1 : 4)
+    const ratio = distance(1,vf,j===0||j===3)
+    const ns = x => x === null ? '—' : compact(x*1e9,6)+' ns'
+    report({...r, channel:channels[j], window:win, vf},pairSummary([
+      [tr('峰值时间','Peak time'),ns(r.peakSeconds)],
+      [tr('对应距离','Distance'),r.peakSeconds === null ? '—' : compact(r.peakSeconds*ratio,5)+' m'],
+      [tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
+      [tr('周期','Period'),ns(r.period)]
+    ])+'<div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="Echo"></canvas></div>'+
+      hint(tr('超出周期的回波会折返。补零仅细化显示，峰值也会受窗函数和多个反射的影响。',
+        'Delays wrap at the period. Zero padding only refines the display. Windows and overlapping returns affect peak positions.')))
+    const xs = amplitude.map((_,i) => i*r.dt*1e9)
+    drawEcho = () => frame($('echoPlot'),{x0:0,x1:xs.at(-1),low:0,high:r.peakAmplitude||1,unit:'ns',yUnit:'|h|'},
+      [{xs,ys:amplitude,color:ink[0],fill:true}],null)
+    drawEcho()
+  }
+  click('run',execute)
+  execute()
+}
+
+function partLabel(p) {
+  const [scaleBy,unit] = p.type === 'C' ? [1e12,'pF'] : [1e9,'nH']
+  return tr(p.branch === 'series' ? '串联' : '并联',p.branch)+' '+p.type+' '+compact(p.value*scaleBy,5)+' '+unit
+}
+const listing = parts => parts.length ? parts.map(partLabel).join(' → ') : tr('直连','Direct')
+function matchTab() {
+  if (state.net.ports !== 1) {
+    controls(tr('匹配设计需要单端口负载。可打开 .s1p 文件或载入天线等效负载。','Matching requires an S1P load. Open a file or try the antenna model.'),
+      button('sample',tr('载入天线示例','Load antenna'),true))
+    click('sample',() => example('load'))
+    return
+  }
+  controls(tr('从信号源到负载列出元件。按频带内标称值和容差组合的最差 S11 排序，Q 采用固定值。','Components run source to load. Ranked by worst in-band S11 over nominal and tolerance combinations at constant Q.'),
+    field(tr('设计频率','Target')+' · MHz','target',mhz(state.net.points[state.index].f))+
+    field(tr('半带宽','Half-band')+' · %','half',5)+field('Q','q',60)+
+    field(tr('容差','Tolerance')+' · ±%','tol',5)+button('run',tr('综合匹配网络','Synthesize'),true))
+  const execute = () => {
+    const r = design(state.net,asHz('target'),{bandPct:val('half'),q:val('q'),tolerance:val('tol')/100})
+    const best = r.rows[0]
+    state.band = [r.startHz,r.stopHz]
+    report(r,pairSummary([[tr('目标频率','Target'),hz(r.centerHz)],[tr('频点','Samples'),r.samples],
+      [tr('原始最差 S11','Original worst S11'),dbText(r.baseline.worstDb)],
+      [tr('最佳方案最差 S11','Best design, worst S11'),dbText(best.worstDb)]])+
+      asTable([tr('元件 · E12','Components · E12'),tr('中心 S11','Center S11'),tr('最差 S11','Worst S11'),
+        tr('最低负载功率占比','Min delivered power'),''],r.rows.slice(0,5).map((row,i) =>
+        [listing(row.parts),dbText(row.centerDb),dbText(row.worstDb),pct(row.minTransfer),
+          button('apply'+i,tr('应用','Apply'))]))+
+      hint(tr('展示前 5 组。理想解和完整排序见 JSON 导出。实际电路还需要检查自谐振、布线和寄生参数。',
+        'Top five shown. Export JSON for all designs and ideal values. Check self-resonance, layout and parasitics before fabrication.')))
+    r.rows.slice(0,5).forEach((row,i) => click('apply'+i,() => processed(applyMatch(state.net,row.parts,r.q),
+      listing(row.parts),{op:'match',parts:row.parts,q:r.q,centerHz:r.centerHz,tolerance:r.tolerance,bandPct:r.bandPct})))
+    draw()
+  }
+  click('run',execute)
+  if (state.demo === 'load') execute()
+}
+
+function calTab() {
+  const n = state.net, two = n.ports === 2
+  const upload = (label,id) => '<label>'+label+'<input type="file" accept=".s1p,.s2p,.ts" id="'+id+'"></label>'
+  const isOSL = state.demo === 'osl', isFixture = state.demo === 'fixture'
+  const exampleText = tr('示例已备好配套文件，点击即可还原。','The example includes the matching files. Apply to recover the DUT.')
+  controls(tr('参考面向被测件移动时填正值。延迟取单程时间，单位为 ps。','Positive delay moves the plane toward the DUT. Use one-way delays in ps.'),
+    field('Z₀ · Ω','ref',n.z0)+field(tr('端口 1','Port 1')+' · ps','leftDelay',0)+
+    (two ? field(tr('端口 2','Port 2')+' · ps','rightDelay',0) : '')+button('plane',tr('更新参考面','Apply reference'),true))
+  $('work').insertAdjacentHTML('beforeend','<h3>'+tr('夹具去嵌','Fixture removal')+'</h3>'+
+    hint(isFixture ? exampleText : tr('夹具文件按信号从左到右的方向提供。所有频点和参考阻抗必须一致。','Orient both fixtures left to right. Frequency grids and reference impedances must match.'))+
+    '<div class="row">'+(isFixture ? '' : upload(tr('左夹具','Left fixture'),'leftFile')+
+    (two ? upload(tr('右夹具 · 可选','Right · optional'),'rightFile') : ''))+
+    button('strip',tr('移除夹具','De-embed'),isFixture)+'</div>'+
+    (two ? '' : '<h3>'+tr('单端口 OSL 校准','One-port OSL calibration')+'</h3>'+
+    hint(isOSL ? exampleText : tr('请选择同一参考面上理想开路、短路和匹配负载的测量结果。','Provide measured responses of ideal standards at the same reference plane.'))+
+    '<div class="row">'+(isOSL ? '' : upload('Open','openFile')+upload('Short','shortFile')+upload('Load','loadFile'))+
+    button('osl',tr('校准','Calibrate'),isOSL)+'</div>'))
+  click('plane',() => {
+    const left = val('leftDelay')*1e-12, right = two ? val('rightDelay')*1e-12 : 0, z0 = val('ref')
+    processed(renormalize(extend(n,left,right),z0),tr('参考面变换','Reference change'),
+      {op:'extend_then_reference', leftSeconds:left, rightSeconds:right, z0})
+  })
+  const read = id => readLocal($(id).files[0])
+  click('strip',async () => {
+    const id = ++ticket
+    const fixtures = isFixture ? fixtureDemo() : {left:await read('leftFile'),
+      right:two && $('rightFile').files.length ? await read('rightFile') : undefined}
+    if (id === ticket) processed(deembed(n,fixtures.left,fixtures.right),tr('去嵌结果','De-embedded'),
+      {op:'deembed',left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
+        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name})
+  })
+  if (!two) click('osl',async () => {
+    const id = ++ticket
+    const standards = isOSL ? oslDemo() : {open:await read('openFile'),short:await read('shortFile'),load:await read('loadFile')}
+    if (id === ticket) processed(calibrate(n,standards.open,standards.short,standards.load),tr('OSL 校准结果','OSL corrected'),
+      {op:'osl',standards:['open','short','load'].map(k => isOSL ? 'osl-'+k+'.s1p' : standards[k].name)})
+  })
+}
+
+function filterTab() {
+  const spec = state.spec ?? filter().spec
+  controls(tr('Butterworth 梯形电路。带通使用几何中心频率，低通和高通使用截止频率。','Butterworth ladder. Use the geometric center for bandpass or the cutoff for lowpass and highpass.'),
+    choose(tr('类型','Type'),'kind',[['bandpass',tr('带通','Bandpass')],['lowpass',tr('低通','Lowpass')],['highpass',tr('高通','Highpass')]])+
+    field(tr('阶数','Order'),'order',spec.order,1)+field('f₀ · MHz','center',mhz(spec.center))+
+    field('BW · MHz','width',mhz(spec.width))+field('Z₀ · Ω','system',spec.z0)+
+    field('Q · L','ql',spec.qL)+field('Q · C','qc',spec.qC)+
+    choose(tr('损耗模型','Loss model'),'loss',[['q',tr('固定 Q','Fixed Q')],['esr',tr('固定 ESR','Fixed ESR')]])+
+    button('generate',tr('生成响应','Generate'),true))
+  $('kind').value = spec.kind
+  $('loss').value = spec.loss
+  const adjust = () => { $('width').disabled = $('kind').value !== 'bandpass' }
+  adjust()
+  listen('kind','change',adjust)
+  click('generate',() => {
+    const data = filter({kind:$('kind').value,order:val('order'),center:val('center')*1e6,
+      width:val('width')*1e6,z0:val('system'),qL:val('ql'),qC:val('qc'),loss:$('loss').value})
+    show(data.net,{origin:'design',tab:'filter',spec:data.spec,retain:true})
+    setMarker(nearest(data.net,data.spec.center))
+  })
+  if (!state.spec) return
+  const model = filter(spec)
+  const half = Math.min(0.1*spec.center,spec.width/6)
+  const lower = spec.kind === 'bandpass' ? spec.center-half : spec.center*(spec.kind === 'lowpass' ? 0.3 : 1.4)
+  const upper = spec.kind === 'bandpass' ? spec.center+half : spec.center*(spec.kind === 'lowpass' ? 0.7 : 1.8)
+  html('result','<div class="scheme">'+schematic(model)+'</div>'+
+    '<div class="row">'+button('downloadSvg',tr('电路图 SVG','Schematic SVG'))+button('downloadBom',tr('元件表 CSV','BOM CSV'))+
+    (spec.loss === 'esr' ? button('downloadSpice','ngspice · .cir',true) : '')+'</div>'+
+    hint(tr('电路图省略损耗电阻。选固定 ESR 并重新生成，可导出 ngspice 网表。电阻由 f₀ 处的 Q 换算。',
+      'Diagram omits loss resistors. Generate with fixed ESR for an ngspice deck. ESR is derived from Q at f₀.'))+
+    '<h3>'+tr('元件容差实验','Component tolerances')+'</h3>'+
+    hint(tr('独立均匀抽样，检查每次仿真的带内最大插损。','Independent uniform draws. Each trial checks the maximum in-band loss.'))+
+    '<div class="row">'+field('f₁ · MHz','f1',mhz(lower))+field('f₂ · MHz','f2',mhz(upper))+
+    field(tr('容差','Tolerance')+' · ±%','percent',5)+field(tr('次数','Trials'),'trials',200,1)+
+    field(tr('种子','Seed'),'seed',14,1)+field(tr('插损上限','Max loss')+' · dB','limit',2)+
+    button('testFilter',tr('运行实验','Simulate'))+'</div><div id="experiment"></div>')
+  for (const e of all('#result input')) listen(e.id,'input',() => { state.lastReport = null; html('experiment','') })
+  click('downloadSvg',() => download('wavebench.svg',schematic(model),'image/svg+xml'))
+  click('downloadBom',() => download('wavebench-bom.csv',bom(model),'text/csv'))
+  if (spec.loss === 'esr') click('downloadSpice',() => download('wavebench.cir',spice(model),'text/plain'))
+  click('testFilter',() => {
+    const params = [val('percent')/100,val('trials'),val('seed'),asHz('f1'),asHz('f2'),val('limit')]
+    const result = sensitivity(spec,...params)
+    state.lastReport = {spec, parts:model.parts, result}
+    html('experiment',pairSummary([[tr('通过次数','Passes'),result.passes+' / '+result.trials],
+      [tr('中位插损','Median'),dbText(result.median)],['P95',dbText(result.p95)],
+      [tr('最差插损','Worst'),dbText(result.worst.loss)+' @ '+hz(result.worst.freq)]]))
+  })
+}
+
+function renderTab() {
+  ticket++
+  clearReport()
+  press('[data-tab]',e => e.dataset.tab === state.tab)
+  draw()
+  try {
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab})[state.tab]()
+  } catch (err) { message(err.message,true) }
+}
+function modal(content) {
+  html('dialogContent',content)
+  $('modal').showModal()
+}
+function guide() {
+  modal('<h2>WaveBench · 014</h2>'+tr(
+    '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
+    '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
+    '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
+    '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
+}
+function download(filename,content,type) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([content],{type}))
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href),5000)
+  $('modal').close()
+}
+function saveMenu() {
+  const net = state.net
+  modal('<h2>'+tr('导出当前结果','Export current sweep')+'</h2>'+
+    hint(tr('仅导出当前网络，省略虚线对比数据。JSON 包含原始文件名与处理步骤。','Only the current network is exported. JSON includes input names and processing history.'))+
+    '<button class="save" id="snp">Touchstone · RI (.s'+net.ports+'p)</button>'+
+    '<button class="save" id="csv">CSV · '+tr('逐点读数','Per-point results')+'</button>'+
+    '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
+  click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
+  click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.0',name:title(),origin:state.origin,
+    steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
+}
+
+listen('example','change',e => { if (e.target.value) example(e.target.value); e.target.value='' })
+click('language',() => { english = !english; refreshLabels(); heading(); renderTab() })
+click('help',guide)
+click('mobileHelp',guide)
+click('export',saveMenu)
+click('import',() => $('upload').click())
+click('compare',() => $('overlayFile').click())
+for (const id of ['upload','overlayFile']) listen(id,'change',protect(async e => {
+  const file = e.target.files[0]
+  e.target.value = ''
+  if (file) await loadLocal(file,id === 'overlayFile')
+},true))
+click('undo',() => {
+  ticket++
+  Object.assign(state,state.history.pop(),{overlay:null,port:0,mode:'mag'})
+  state.active = state.net.ports === 1 ? [0] : [0,1]
+  message()
+  heading()
+  renderTab()
+})
+document.querySelector('.close').onclick = () => $('modal').close()
+listen('slider','input',e => setMarker(+e.target.value))
+listen('freq','change',protect(() => setMarker(nearest(state.net,asHz('freq'))),true))
+listen('traces','click',e => {
+  const t = e.target.closest('[data-trace]')
+  if (!t) return
+  const j = +t.dataset.trace
+  if (!state.active.includes(j)) state.active.push(j)
+  else if (state.active.length > 1) state.active = state.active.filter(x => x !== j)
+  press('[data-trace]',b => state.active.includes(+b.dataset.trace))
+  draw()
+})
+for (const b of all('[data-mode]')) b.onclick = () => { state.mode=b.dataset.mode; heading(); draw() }
+for (const b of all('[data-port]')) b.onclick = () => { state.port=+b.dataset.port; heading(); draw() }
+for (const b of all('[data-tab]')) b.onclick = () => { state.tab=b.dataset.tab; renderTab() }
+for (const id of ['response','smith']) {
+  const move = e => {
+    if (!plotView || !smithView) return
+    const box = $(id).getBoundingClientRect()
+    const x = e.clientX-box.left, y = e.clientY-box.top
+    setMarker(id === 'smith' ? smithView.invert(x,y) : nearest(state.net,plotView.invert(x)))
+  }
+  listen(id,'pointerdown',e => { $(id).setPointerCapture(e.pointerId); move(e) })
+  listen(id,'pointermove',e => { if ($(id).hasPointerCapture(e.pointerId)) move(e) })
+}
+window.addEventListener('dragover',e => { e.preventDefault(); document.body.classList.add('drop') })
+window.addEventListener('dragleave',e => { if (!e.relatedTarget) document.body.classList.remove('drop') })
+window.addEventListener('drop',protect(async e => {
+  e.preventDefault()
+  document.body.classList.remove('drop')
+  check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
+  await loadLocal(e.dataTransfer.files[0])
+},true))
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.() })
+for (const id of ['response','smith']) resizer.observe($(id).parentElement)
+refreshLabels()
+const firstDemo = location.hash.slice(1)
+example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')

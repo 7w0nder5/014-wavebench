@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>WaveBench · 014</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="bound top">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M4 19H9L13 9L18 27L23 11L27 19H32" stroke="#0e1a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>WaveBench</div>
+  <span class="slug">014 &nbsp;/&nbsp; RF LAB</span>
+  <div class="grow"></div>
+  <button id="language" class="ghost">EN</button>
+  <button id="help" class="ghost" data-en="Guide">使用指南</button>
+  <button id="export" data-en="Export ↓">导出 ↓</button>
+  <button id="import" class="primary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11v3h12v-3M8 11V2M4.5 5.5L8 2l3.5 3.5" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><span data-en="Open file">打开文件</span></button>
+  <input type="file" id="upload" accept=".s1p,.s2p,.ts" hidden>
+</div></header>
+<main class="bound">
+  <div class="overview">
+    <div class="identity">
+      <div class="eyebrow" id="source"></div>
+      <h1 id="name"></h1>
+      <div class="muted" id="meta"></div>
+    </div>
+    <div class="actions">
+      <button id="undo" disabled data-en="Undo">撤销</button>
+      <button id="compare" data-en="Overlay">叠加对比</button>
+      <input type="file" id="overlayFile" accept=".s1p,.s2p,.ts" hidden>
+      <select id="example" aria-label="示例 / Examples"></select>
+    </div>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div class="plots">
+    <section class="panel graph">
+      <div class="bar">
+        <h2 data-en="Frequency response">频率响应</h2>
+        <div class="seg" id="modes">
+          <button data-mode="mag" aria-pressed="true" data-en="dB">幅值</button>
+          <button data-mode="phase" aria-pressed="false" data-en="Phase">相位</button>
+          <button data-mode="delay" aria-pressed="false" data-en="Delay">群时延</button>
+        </div>
+      </div>
+      <div class="legend" id="traces"></div>
+      <div class="canvas"><canvas id="response" aria-label="频率响应 / Frequency response"></canvas></div>
+    </section>
+    <section class="panel graph smith">
+      <div class="bar"><h2 data-en="Smith chart">史密斯圆图</h2>
+        <div class="seg" id="ports"><button data-port="0" aria-pressed="true">S11</button><button data-port="3" aria-pressed="false">S22</button></div>
+      </div>
+      <div class="canvas"><canvas id="smith" aria-label="阻抗轨迹 / Impedance locus"></canvas></div>
+      <div id="smithInfo"></div>
+    </section>
+  </div>
+  <section class="panel readout">
+    <div class="strip">
+      <label class="marker"><span class="label"><i></i><span data-en="Marker · MHz">频标 · MHz</span></span>
+        <input id="freq" type="number" step="any">
+      </label>
+      <div id="values"></div>
+    </div>
+    <div class="range"><span id="lo"></span><input type="range" min="0" step="1" id="slider" aria-label="移动频标 / Move marker"><span id="hi"></span></div>
+  </section>
+  <section class="panel lab">
+    <nav id="tabs" aria-label="分析工具 / Analysis tools">
+      <button data-tab="band" aria-pressed="true" data-en="Band limits">频带检查</button>
+      <button data-tab="match" data-en="L-match">阻抗匹配</button>
+      <button data-tab="echo" data-en="Time domain">时域回波</button>
+      <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
+      <button data-tab="filter" data-en="Filter design">滤波器设计</button>
+    </nav>
+    <div id="work"></div>
+    <div id="errors" role="alert" hidden></div>
+  </section>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.0</span></footer>
+</main>
+<dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
+<script type="module">/*SOURCE*/</script>
+</body></html>

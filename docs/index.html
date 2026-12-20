@@ -1,0 +1,1773 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>WaveBench · 014</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1115;--surface:#111b21;--ink:#edf3f5;--muted:#98aeb9;--edge:#25353e;--grid:#25363d;--green:#61e1bf;--gold:#ffb46e;--blue:#8ab5ff;--red:#ff9488;--mono:"Cascadia Mono",Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI",Arial,"Microsoft YaHei",sans-serif}
+.bound{max-width:1360px;width:93%;margin:auto}
+button,input,select{font:inherit;border-radius:7px;background:#17242b;color:var(--ink);border:1px solid #33434c;padding:7px 13px;min-width:0;max-width:100%}
+button,select,input[type=range]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.6;white-space:nowrap;font-weight:500}
+button:hover:not(:disabled),select:hover{border-color:var(--green);color:var(--green)}
+button:disabled{cursor:default;opacity:.43}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+button.ghost{background:none;border-color:transparent;color:var(--muted)}
+button.primary{background:var(--green);color:#09221c;border-color:var(--green);font-weight:650}
+button.primary:hover:not(:disabled){background:#a3f5df;color:#0a2925}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--edge)}
+.top,.brand,.bar,.actions,.overview,.legend,.strip,.range,footer,.seg,.row{display:flex;align-items:center;gap:10px}
+.top{height:75px}
+.brand{font-size:23px;font-weight:690;letter-spacing:-1px}
+.brand svg{width:34px;color:var(--green)}
+.slug,footer,.eyebrow{font:12px/1.6 var(--mono);letter-spacing:1.25px}
+.slug{color:var(--muted);border-left:1px solid #34434b;padding-left:18px;margin-left:10px}
+.grow{flex:1}
+.overview,.bar,footer{justify-content:space-between}
+.overview{margin:26px 0 22px;flex-wrap:wrap}
+.identity{min-width:0;overflow-wrap:anywhere}
+.eyebrow{color:var(--green);font-weight:600}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,2vw,30px);letter-spacing:-.6px;line-height:1.4;margin:4px 0}
+h2{font-size:17px;font-weight:610}
+h3{font-size:15px;font-weight:600}
+.muted,.hint,.label,#smithInfo,footer,.range{color:var(--muted)}
+.muted,.range,#smithInfo{font:13px/1.6 var(--mono)}
+.plots{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(320px,1fr);gap:14px}
+.panel,dialog{border:1px solid var(--edge);background:var(--surface);border-radius:14px;min-width:0}
+.graph{padding:18px 22px 14px;display:flex;flex-direction:column;height:clamp(365px,40vh,480px)}
+.seg{padding:3px;gap:2px;background:var(--bg);border-radius:8px}
+.seg button,.legend button,nav button{padding:4px 12px;background:none;font-size:13px;color:var(--muted);border:0;border-radius:5px}
+.seg button[aria-pressed=true]{background:#253741;color:var(--ink)}
+.legend{margin:10px 0 0;gap:16px;flex-wrap:wrap;min-height:30px}
+.legend button{padding:2px;font:14px var(--mono)}
+.legend button[aria-pressed=true]{color:var(--ink)}
+.legend button[aria-pressed=false]{opacity:.6}
+.legend b{width:16px;border-top:2px solid var(--trace)}
+.legend button[aria-pressed=false] b{border-color:var(--muted);border-top-style:dotted}
+.legend .overlay{font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;display:block}
+.canvas{flex:auto;position:relative;min-height:0}
+canvas{display:block;position:absolute;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+#smithInfo{text-align:center}
+.readout,.lab{margin-top:14px}
+.readout{padding:16px 24px 12px}
+.strip{gap:24px}
+.marker{width:17%;flex-shrink:0}
+.label{display:block;font-size:12px;line-height:1.5;letter-spacing:.35px}
+.marker .label,.marker input{color:var(--green)}
+i{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:var(--green)}
+.marker input{font:600 20px var(--mono);width:100%;margin-top:4px;background:#0c171c;padding:6px 10px}
+#values{display:flex;justify-content:space-between;flex:1;gap:15px;flex-wrap:wrap}
+.value{font:600 clamp(17px,1.55vw,23px)/1.7 var(--mono);white-space:nowrap}
+.value small{color:var(--muted);font-weight:400;font-size:13px}
+.range{gap:18px;margin-top:10px;font-size:12px}
+.range span{white-space:nowrap}
+input[type=range]{padding:0;accent-color:var(--green);width:100%;height:5px}
+nav{overflow:auto;display:flex;gap:18px;border-bottom:1px solid var(--edge);padding:0 21px}
+nav button{font-size:14px;padding:16px 4px;border-radius:0;border-bottom:2px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#work{padding:20px 24px 24px}
+.row{flex-wrap:wrap;gap:12px;margin:12px 0;align-items:end}
+.row label{flex:1;min-width:115px;max-width:230px;font-size:13px;color:var(--muted)}
+.row input,.row select{display:block;width:100%;margin-top:5px;color:var(--ink);font:14px/1.6 var(--mono);padding:8px}
+input[type=file]{font-size:12px}
+.hint,#result,.note{font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+#result{margin-top:14px}
+.summary{display:flex;gap:12px 30px;flex-wrap:wrap;margin:12px 0}
+.summary strong,.num{font-family:var(--mono);font-size:15px}
+.good,.teal{color:var(--green)}
+.warn{color:var(--gold)}
+.bad,.note{color:var(--red)}
+#notice,#errors{padding:10px 16px;margin:0 0 14px;background:#1f2c33;border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere}
+#errors{color:var(--red);margin:0 22px 18px}
+.table{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--edge)}
+th{color:var(--muted);font-weight:500}
+td button{padding:3px 10px}
+#echobox{height:230px;margin-top:12px}
+#echoPlot{cursor:default}
+#mobileHelp{display:none}
+.scheme{overflow:auto;background:#0c161c;border-radius:10px}
+.scheme svg{display:block;margin:auto}
+.lab h3{margin-top:18px}
+footer{padding:20px 0 34px;font-size:11px;letter-spacing:.45px;gap:20px}
+dialog{max-width:min(92vw,560px);color:inherit;padding:30px;line-height:1.9}
+dialog::backdrop{background:#04090bc9}
+dialog h2{margin-right:35px;font-size:21px}
+dialog h3{color:var(--green);margin-top:14px}
+dialog p{margin:8px 0;color:#bcccd4}
+dialog button.close{position:absolute;top:16px;right:16px;font-size:20px;padding:0;width:34px;height:34px}
+dialog button.save{display:flex;width:100%;margin-top:10px;padding:12px}
+body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:12px;border:2px dashed var(--green);display:grid;place-items:center;background:#091218ee;pointer-events:none;font:20px var(--mono)}
+@media(max-width:990px){
+ .bound{width:95%}.graph{padding:15px}.plots{grid-template-columns:minmax(0,1.55fr) minmax(275px,1fr)}
+ .strip{gap:14px}.marker{width:22%}#values{gap:10px 18px}.value{font-size:16px}.readout{padding:14px 16px}
+ .row label{max-width:45%}
+}
+@media(max-width:760px){
+ .bound{width:93%}.top{height:62px;gap:6px}.slug{display:none}.brand{font-size:19px;gap:7px}.brand svg{width:28px}
+ .top button,.actions button,.actions select{font-size:12px;padding:7px 9px}
+ .overview{margin:18px 0 14px;gap:14px}.actions{width:100%;gap:6px}.actions select{margin-left:auto;max-width:48%}
+ .plots{grid-template-columns:1fr;gap:10px}.graph{height:328px}.smith{height:316px}
+ .readout,.lab{margin-top:10px}.strip{flex-wrap:wrap;gap:10px}.marker{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between}
+ .marker input{width:55%;font-size:16px}.value{font-size:16px}#values{display:grid;grid-template-columns:1fr 1fr}
+ .legend{gap:10px}.seg button{padding:4px 8px}h2{font-size:15px}.muted{font-size:12px}
+ nav{padding:0 10px;gap:9px}nav button{font-size:13px}#work{padding:14px}.row{gap:8px}.row label{max-width:100%;min-width:42%}
+ footer{font-size:10px;letter-spacing:0}.range{gap:7px}.range span{font-size:10px}
+}
+@media(max-width:500px){
+ #mobileHelp{display:inline-flex;padding:5px}
+ #help{display:none}.top button{padding:7px}.top #import svg{display:none}.top .primary{gap:0}.brand{font-size:17px}
+ #values>div:last-child{grid-column:1/-1}.value{font-size:17px}.row label{flex-basis:43%}
+}
+@media(max-width:365px){.brand svg{display:none}.seg button{font-size:11px}.top{gap:3px}.graph{padding:12px}.actions select{max-width:43%}}
+</style>
+</head>
+<body>
+<header><div class="bound top">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M4 19H9L13 9L18 27L23 11L27 19H32" stroke="#0e1a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>WaveBench</div>
+  <span class="slug">014 &nbsp;/&nbsp; RF LAB</span>
+  <div class="grow"></div>
+  <button id="language" class="ghost">EN</button>
+  <button id="help" class="ghost" data-en="Guide">使用指南</button>
+  <button id="export" data-en="Export ↓">导出 ↓</button>
+  <button id="import" class="primary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11v3h12v-3M8 11V2M4.5 5.5L8 2l3.5 3.5" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><span data-en="Open file">打开文件</span></button>
+  <input type="file" id="upload" accept=".s1p,.s2p,.ts" hidden>
+</div></header>
+<main class="bound">
+  <div class="overview">
+    <div class="identity">
+      <div class="eyebrow" id="source"></div>
+      <h1 id="name"></h1>
+      <div class="muted" id="meta"></div>
+    </div>
+    <div class="actions">
+      <button id="undo" disabled data-en="Undo">撤销</button>
+      <button id="compare" data-en="Overlay">叠加对比</button>
+      <input type="file" id="overlayFile" accept=".s1p,.s2p,.ts" hidden>
+      <select id="example" aria-label="示例 / Examples"></select>
+    </div>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div class="plots">
+    <section class="panel graph">
+      <div class="bar">
+        <h2 data-en="Frequency response">频率响应</h2>
+        <div class="seg" id="modes">
+          <button data-mode="mag" aria-pressed="true" data-en="dB">幅值</button>
+          <button data-mode="phase" aria-pressed="false" data-en="Phase">相位</button>
+          <button data-mode="delay" aria-pressed="false" data-en="Delay">群时延</button>
+        </div>
+      </div>
+      <div class="legend" id="traces"></div>
+      <div class="canvas"><canvas id="response" aria-label="频率响应 / Frequency response"></canvas></div>
+    </section>
+    <section class="panel graph smith">
+      <div class="bar"><h2 data-en="Smith chart">史密斯圆图</h2>
+        <div class="seg" id="ports"><button data-port="0" aria-pressed="true">S11</button><button data-port="3" aria-pressed="false">S22</button></div>
+      </div>
+      <div class="canvas"><canvas id="smith" aria-label="阻抗轨迹 / Impedance locus"></canvas></div>
+      <div id="smithInfo"></div>
+    </section>
+  </div>
+  <section class="panel readout">
+    <div class="strip">
+      <label class="marker"><span class="label"><i></i><span data-en="Marker · MHz">频标 · MHz</span></span>
+        <input id="freq" type="number" step="any">
+      </label>
+      <div id="values"></div>
+    </div>
+    <div class="range"><span id="lo"></span><input type="range" min="0" step="1" id="slider" aria-label="移动频标 / Move marker"><span id="hi"></span></div>
+  </section>
+  <section class="panel lab">
+    <nav id="tabs" aria-label="分析工具 / Analysis tools">
+      <button data-tab="band" aria-pressed="true" data-en="Band limits">频带检查</button>
+      <button data-tab="match" data-en="L-match">阻抗匹配</button>
+      <button data-tab="echo" data-en="Time domain">时域回波</button>
+      <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
+      <button data-tab="filter" data-en="Filter design">滤波器设计</button>
+    </nav>
+    <div id="work"></div>
+    <div id="errors" role="alert" hidden></div>
+  </section>
+  <footer><span><i></i><span data-en="Local processing · Files stay in this browser">本地计算 · 文件仅在浏览器内处理</span></span><button id="mobileHelp" class="ghost" data-en="Guide">使用指南</button><span>WAVEBENCH &nbsp; / &nbsp; 1.0</span></footer>
+</main>
+<dialog id="modal"><button class="close" aria-label="关闭 / Close">×</button><div id="dialogContent"></div></dialog>
+<script type="module">// src/complex
+// Complex numbers are [real, imaginary]. Scattering arrays follow Touchstone 1.x.
+const one = [1, 0]
+const zero = [0, 0]
+const tau = 2 * Math.PI
+const add = ([a, b], [c, d]) => [a + c, b + d]
+const sub = ([a, b], [c, d]) => [a - c, b - d]
+const mul = ([a, b], [c, d]) => [a * c - b * d, b * c + a * d]
+const scale = ([a, b], k) => [a * k, b * k]
+const abs = ([a, b]) => Math.hypot(a, b)
+const arg = ([a, b]) => Math.atan2(b, a)
+const polar = (r, angle) => [r * Math.cos(angle), r * Math.sin(angle)]
+const conj = ([a, b]) => [a, -b]
+const db = z => 20 * Math.log10(abs(z))
+
+function check(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+function div([a, b], [c, d]) {
+  const norm = c * c + d * d
+  check(norm > 1e-28 && Number.isFinite(norm), 'Singular or ill-conditioned complex division')
+  return [(a * c + b * d) / norm, (b * c - a * d) / norm]
+}
+
+function impedance(gamma, z0) {
+  const den = sub(one, gamma)
+  return abs(den) < 1e-12 ? null : scale(div(add(one, gamma), den), z0)
+}
+
+function reflection(z, z0) {
+  return div(sub(z, [z0, 0]), add(z, [z0, 0]))
+}
+
+// src/network
+
+function validate(net) {
+  check([1, 2].includes(net.ports), 'Expected one or two ports')
+  check(Number.isFinite(net.z0) && net.z0 > 0 && net.z0 <= 1e9, 'Invalid reference impedance')
+  check(net.points.length > 0 && net.points.length <= 100001, 'Expected 1–100001 points')
+  let prev = -1
+  for (const {f, s} of net.points) {
+    check(Number.isFinite(f) && f >= 0 && f > prev && f <= 1e16, 'Expected increasing frequencies in 0–10 PHz')
+    check(s.length === net.ports ** 2 && s.every(x => x.length === 2 &&
+      x.every(Number.isFinite) && abs(x) <= 1e9), 'Invalid S matrix at ' + f + ' Hz')
+    prev = f
+  }
+  return net
+}
+
+function transform(net, fn, z0 = net.z0, ports = net.ports) {
+  const points = net.points.map(({f, s}, i) => {
+    try { return {f, s: fn(s, f, i)} }
+    catch (err) { throw new Error(f + ' Hz · ' + err.message) }
+  })
+  return validate({...net, ports, z0, points})
+}
+
+function compatible(dut, fixture) {
+  check(fixture.ports === 2, 'Fixture must have two ports')
+  check(fixture.z0 === dut.z0, 'Reference impedances must agree')
+  check(fixture.points.length === dut.points.length &&
+    fixture.points.every(({f}, i) => f === dut.points[i].f), 'Frequency grids must match exactly')
+}
+
+// Left-to-right Redheffer product. A one-port terminates the right side.
+function connect([a, c, b, d], [p, r, q, t]) {
+  const h = div(one, sub(one, mul(d, p)))
+  const s11 = add(a, mul(mul(b, c), mul(p, h)))
+  if (!r) return [s11]
+  return [s11, mul(mul(c, r), h), mul(mul(b, q), h), add(t, mul(mul(q, r), mul(d, h)))]
+}
+
+// Solve measured = fixture ** DUT without dividing by DUT transmission.
+// This remains defined for a transmission zero inside the DUT.
+function strip([a, c, b, d], [u, w, v, x]) {
+  check(Math.min(abs(c), abs(b)) >= 1e-5, 'Fixture transmission below −100 dB')
+  const du = sub(u, a)
+  const denom = add(mul(b, c), mul(d, du))
+  check(abs(denom) > 1e-12, 'Unstable fixture inversion')
+  const h = div(one, denom)
+  const s11 = mul(du, h)
+  if (!w) return [s11]
+  return [s11, mul(mul(w, b), h), mul(mul(v, c), h), sub(x, mul(mul(w, v), mul(d, h)))]
+}
+
+const flip = ([a, c, b, d]) => [d, b, c, a]
+
+function cascade(left, right) {
+  compatible(right, left)
+  return transform(right, (s, f, i) => connect(left.points[i].s, s))
+}
+
+function deembed(measured, left, right) {
+  compatible(measured, left)
+  if (right) {
+    check(measured.ports === 2, 'Right fixture requires a two-port DUT')
+    compatible(measured, right)
+  }
+  return transform(measured, (s, f, i) => {
+    const d = strip(left.points[i].s, s)
+    return right ? flip(strip(flip(right.points[i].s), flip(d))) : d
+  })
+}
+
+// Real scalar reference change by the bilinear wave transformation.
+function renormalize(net, z0) {
+  check(Number.isFinite(z0) && z0 > 0, 'Expected positive real reference')
+  const k = (net.z0 - z0) / (net.z0 + z0)
+  return transform(net, ([a, c, b, d]) => {
+    const A = add(one, scale(a, k))
+    if (!c) return [div(add(a, [k, 0]), A)]
+    const D = add(one, scale(d, k))
+    const bc = mul(b, c)
+    const det = sub(mul(A, D), scale(bc, k * k))
+    const diag = (x, y) => div(sub(mul(add(x, [k, 0]), y), scale(bc, k)), det)
+    return [diag(a, D), div(scale(c, 1 - k*k), det), div(scale(b, 1 - k*k), det), diag(d, A)]
+  }, z0)
+}
+
+// Move a reference plane towards the DUT. Delays in seconds are one-way.
+function extend(net, left, right = 0) {
+  check([left, right].every(Number.isFinite), 'Invalid delay')
+  check(net.ports === 2 || right === 0, 'Right delay requires two ports')
+  return transform(net, (s, f) => s.map((z, j) =>
+    mul(z, polar(1, tau * f * [2*left, left+right, left+right, 2*right][j]))))
+}
+
+function series(z, z0) {
+  const r = div(z, add(z, [2*z0, 0]))
+  const t = sub(one, r)
+  return [r, t, t, r]
+}
+
+function shunt(y, z0) {
+  const p = scale(y, z0)
+  const r = div(scale(p, -1), add(p, [2, 0]))
+  const t = add(one, r)
+  return [r, t, t, r]
+}
+
+function line(f, delay, lossDb = 0) {
+  const t = polar(10 ** (-lossDb / 20), -tau * f * delay)
+  return [zero, t, t, zero]
+}
+
+// Return the largest singular value, not the largest individual S-parameter.
+function sigma([a, c, b, d]) {
+  if (!c) return abs(a)
+  const p = abs(a)**2 + abs(c)**2
+  const q = abs(b)**2 + abs(d)**2
+  const inner = add(mul([a[0], -a[1]], b), mul([c[0], -c[1]], d))
+  return Math.sqrt((p + q + Math.hypot(p-q, 2*abs(inner))) / 2)
+}
+
+// src/touchstone
+
+const fileLimit = 24 * 1024 * 1024
+const units = new Map([['HZ', 1], ['KHZ', 1e3], ['MHZ', 1e6], ['GHZ', 1e9]])
+const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/
+
+function numberToken(token) {
+  check(typeof token === 'string' && numeric.test(token) && Number.isFinite(Number(token)),
+    'Expected a finite decimal number')
+  return Number(token)
+}
+
+// Touchstone is case-insensitive by specification (IBIS 2.0, p. 4).
+function options(line) {
+  const tokens = line.slice(1).trim().toUpperCase().split(/\s+/).filter(Boolean)
+  const seen = new Set()
+  let multiplier = 1e9, format = 'MA', z0 = 50
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]
+    let key
+    if (units.has(t)) {
+      key = 'unit'
+      multiplier = units.get(t)
+    } else if (['DB', 'MA', 'RI'].includes(t)) {
+      key = 'format'
+      format = t
+    } else if (t === 'R') {
+      key = 'R'
+      z0 = numberToken(tokens[++i])
+      check(z0 > 0, 'Reference resistance must be positive')
+    } else {
+      check(t === 'S', 'Only S-parameters and a common real reference are supported')
+      key = 'S'
+    }
+    check(!seen.has(key), 'Duplicate option ' + key)
+    seen.add(key)
+  }
+  return {multiplier, format, z0}
+}
+
+function pair(x, y, format) {
+  if (format === 'RI') return [x, y]
+  check(format !== 'MA' || x >= 0, 'Negative magnitude')
+  const z = polar(format === 'DB' ? 10 ** (x / 20) : x, y * tau / 360)
+  check(Number.isFinite(abs(z)), 'Out-of-range polar value')
+  return z
+}
+
+function parseTouchstone(text, name) {
+  check(typeof text === 'string' && text.length <= fileLimit, 'Input exceeds 24 MiB text limit')
+  const ext = name.split('.').at(-1).toUpperCase()
+  check(name.includes('.') && ['S1P', 'S2P', 'TS'].includes(ext), 'Choose .s1p, .s2p or .ts')
+  const expected = ext === 'TS' ? null : ext === 'S1P' ? 1 : 2
+  const points = []
+  const headers = new Set()
+  let opt, version2 = false, ports = expected, order, count, inData = false, done = false
+  let zRef, row = [], lineNo = 0
+  const error = message => new Error('Line ' + lineNo + ' · ' + message)
+  for (let line of text.split(/\r\n?|\n/)) {
+    lineNo++
+    try {
+      const comment = line.indexOf('!')
+      if (comment !== -1) {
+        const note = line.slice(comment + 1).trim()
+        if (/^Port Impedance\b/i.test(note)) {
+          const values = note.slice('Port Impedance'.length).trim().split(/\s+/).map(numberToken)
+          check(opt && values.length === 2 * ports && values.every((x, i) =>
+            x === (i % 2 ? 0 : zRef ?? opt.z0)), 'Variable or complex port reference is unsupported')
+        }
+        line = line.slice(0, comment)
+      }
+      line = line.trim()
+      if (!line) continue
+      check(!done, 'Unexpected data after [End]')
+      if (line.startsWith('#')) {
+        check(!opt && !inData, 'Unexpected second option line')
+        opt = options(line)
+        if (!version2) {
+          check(ports, '.ts requires [Version] 2.0')
+          inData = true
+        }
+        continue
+      }
+      if (line.startsWith('[')) {
+        const match = /^\[([^\]]+)\](?:\s+(.+))?$/.exec(line.toUpperCase())
+        check(match, 'Malformed keyword')
+        const [, key, value = ''] = match
+        check(!headers.has(key), 'Duplicate [' + key + ']')
+        headers.add(key)
+        if (key === 'VERSION') {
+          check(!opt && value === '2.0', 'Expected [Version] 2.0 before the option line')
+          version2 = true
+        } else if (key === 'END') {
+          check(version2 && inData && !value && !row.length, 'Unexpected [End]')
+          done = true
+        } else {
+          check(version2 && opt && !inData, 'Unexpected keyword [' + key + ']')
+          if (key === 'NUMBER OF PORTS') {
+            check(headers.size === 2 && ['1', '2'].includes(value), 'Expected one or two ports after options')
+            ports = Number(value)
+            check(!expected || ports === expected, 'Port count conflicts with extension')
+          } else if (key === 'NUMBER OF FREQUENCIES') {
+            count = numberToken(value)
+            check(Number.isInteger(count) && count >= 1 && count <= 100001, 'Invalid frequency count')
+          } else if (key === 'TWO-PORT DATA ORDER') {
+            check(ports === 2 && ['21_12', '12_21'].includes(value), 'Unsupported two-port order')
+            order = value
+          } else if (key === 'REFERENCE') {
+            const refs = value.split(/\s+/).map(numberToken)
+            check(refs.length === ports && refs.every(x => x > 0 && x === refs[0]), 'Expected one equal real reference per port')
+            zRef = refs[0]
+          } else if (key === 'MATRIX FORMAT') {
+            check(value === 'FULL', 'Only full matrices are supported')
+          } else if (key === 'NETWORK DATA') {
+            check(headers.has('NUMBER OF PORTS') && count && (ports === 1 || order) && !value,
+              'Missing ports, frequency count or two-port order')
+            inData = true
+          } else throw new Error('Unsupported keyword [' + key + ']')
+        }
+        continue
+      }
+      check(inData, 'Missing option line or [Network Data]')
+      const values = line.split(/\s+/)
+      const width = 1 + 2 * ports ** 2
+      check(row.length + values.length <= width, 'Too many columns')
+      check((values.length % 2 === 1) === (row.length === 0), 'Incomplete complex pair')
+      row = row.concat(values.map(numberToken))
+      if (row.length < width) continue
+      const f = row[0] * opt.multiplier
+      check(f >= 0 && f <= 1e16 && (!points.length || f > points.at(-1).f),
+        'Frequencies must increase. Noise blocks are unsupported')
+      const s = []
+      for (let j = 1; j < width; j += 2) s.push(pair(row[j], row[j+1], opt.format))
+      if (order === '12_21') [s[1], s[2]] = [s[2], s[1]]
+      points.push({f, s})
+      check(points.length <= 100001, 'More than 100001 points')
+      row = []
+    } catch (err) { throw error(err.message) }
+  }
+  check(!row.length, 'Truncated frequency record')
+  check(opt && points.length, 'No network data')
+  check(!version2 || (done && count === points.length), 'Missing [End] or inconsistent frequency count')
+  return validate({name, ports, z0: zRef ?? opt.z0, points})
+}
+
+function touchstone(net) {
+  validate(net)
+  const rows = net.points.map(({f, s}) => [f, ...s.flat()].join(' '))
+  return ['! WaveBench / RI / ' + (net.ports === 1 ? 'S11' : 'S11 S21 S12 S22'),
+    '# Hz S RI R ' + net.z0, ...rows, ''].join('\n')
+}
+
+// src/measure
+
+const channels = ['S11', 'S21', 'S12', 'S22']
+const floorDb = -300
+const level = z => Math.max(floorDb, db(z))
+const phaseDeg = z => abs(z) < 1e-12 ? null : arg(z) * 360 / tau
+function vswr(gamma) {
+  const r = abs(gamma)
+  return r < 1 ? (1 + r)/(1 - r) : null
+}
+
+function nearest(net, f) {
+  check(Number.isFinite(f), 'Invalid marker')
+  let lo = 0, hi = net.points.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (net.points[mid].f < f) lo = mid + 1
+    else hi = mid
+  }
+  return lo && f - net.points[lo-1].f <= net.points[lo].f - f ? lo - 1 : lo
+}
+
+function delays(net, channel) {
+  check(channel >= 0 && channel < net.ports ** 2 && Number.isInteger(channel), 'Unavailable channel')
+  const steps = net.points.slice(1).map(({f, s}, i) => {
+    const last = net.points[i]
+    const z = s[channel], old = last.s[channel]
+    if (Math.min(abs(z), abs(old)) < 1e-10) return null
+    const change = arg(mul(z, conj(old)))
+    if (Math.abs(change) >= Math.PI - 1e-12) return null
+    return -change / (tau * (f - last.f))
+  })
+  // Nonuniform three-point derivative. A null on either side invalidates it.
+  return net.points.map(({f}, i, p) => {
+    if (!i) return steps[0] ?? null
+    if (i === p.length-1) return steps[i-1]
+    if (steps[i-1] === null || steps[i] === null) return null
+    return (steps[i-1]*(p[i+1].f-f) + steps[i]*(f-p[i-1].f)) / (p[i+1].f-p[i-1].f)
+  })
+}
+
+function extreme(points, score, largest = true) {
+  let found = null
+  for (const p of points) {
+    const value = score(p)
+    if (value !== null && (!found || (largest ? value > found.value : value < found.value)))
+      found = {f:p.f, value}
+  }
+  return found
+}
+
+// A run consists only of acquired points. Do not interpolate through an edge.
+function intervals(points, passes) {
+  const result = []
+  let active
+  for (const p of points) {
+    if (!passes(p)) { active = null; continue }
+    if (!active) {
+      active = {start:p.f, stop:p.f, samples:0}
+      result.push(active)
+    }
+    active.stop = p.f
+    active.samples++
+  }
+  return result
+}
+
+function inspect(net) {
+  const {points, ports, z0} = net
+  const find = (j, largest) => extreme(points, p => level(p.s[j]), largest)
+  const result = {
+    ports, z0, samples:points.length, startHz:points[0].f, stopHz:points.at(-1).f,
+    bestS11dB:find(0, false), worstS11dB:find(0, true),
+    belowMinus10dB:intervals(points, p => level(p.s[0]) <= -10),
+    peakSigma:extreme(points, p => sigma(p.s)),
+    nonPassive:points.filter(p => sigma(p.s) > 1 + 1e-6).length
+  }
+  if (ports === 2) {
+    result.peakS21dB = find(1, true)
+    result.relative3dB = intervals(points, p => abs(p.s[1]) > 0 && level(p.s[1]) >= result.peakS21dB.value - 3)
+    result.maxReciprocityError = extreme(points, p => abs(sub(p.s[1], p.s[2])))
+  }
+  return result
+}
+
+function screen(net, {startHz, stopHz, s11MaxDb, s21MinDb}) {
+  check([startHz, stopHz, s11MaxDb].every(Number.isFinite) && startHz <= stopHz &&
+    startHz >= net.points[0].f && stopHz <= net.points.at(-1).f, 'Band must lie within the sweep')
+  check(s11MaxDb >= floorDb && (net.ports === 1 ? s21MinDb === undefined :
+    Number.isFinite(s21MinDb) && s21MinDb > floorDb), 'Invalid channel limits')
+  const points = net.points.filter(p => p.f >= startHz && p.f <= stopHz)
+  check(points.length, 'No samples in this band')
+  const margin = ({s}) => Math.min(s11MaxDb - level(s[0]),
+    net.ports === 2 ? level(s[1]) - s21MinDb : Infinity)
+  const worst = extreme(points, margin, false)
+  const failing = intervals(points, p => margin(p) < 0)
+  return {pass:!failing.length, samples:points.length, startHz, stopHz, s11MaxDb, s21MinDb,
+    firstHz:points[0].f, lastHz:points.at(-1).f, worstMarginDb:worst, failing}
+}
+
+function csv(net) {
+  const names = channels.slice(0, net.ports ** 2)
+  const delay = names.map((_, j) => delays(net, j))
+  const head = ['Hz', ...names.flatMap(n => ['re','im','dB','deg','delay_s'].map(k => n+'_'+k)),
+    'Zin_real_ohm', 'Zin_imag_ohm', 'VSWR', 'sigma_max']
+  const rows = net.points.map(({f,s}, i) => [
+    f, ...s.flatMap((z, j) => [...z, level(z), phaseDeg(z), delay[j][i]]),
+    ...impedance(s[0], net.z0) ?? [null, null], vswr(s[0]), sigma(s)
+  ].join(','))
+  return [head.join(','), ...rows, ''].join('\r\n')
+}
+
+// Ideal open, short and matched load standards. Measured m = (d + aΓ)/(1 − bΓ).
+function calibrate(raw, open, short, load) {
+  for (const n of [raw, open, short, load]) {
+    check(n.ports === 1 && n.z0 === raw.z0 && n.points.length === raw.points.length &&
+      n.points.every(({f}, i) => f === raw.points[i].f), 'OSL requires four aligned single-port sweeps')
+  }
+  return transform(raw, ([m], f, i) => {
+    const o = open.points[i].s[0], s = short.points[i].s[0], d = load.points[i].s[0]
+    check(Math.min(abs(sub(o,s)), abs(sub(o,d)), abs(sub(s,d))) > 1e-6, 'Degenerate OSL standards')
+    const b = div(sub(add(o,s), scale(d, 2)), sub(o,s))
+    const a = sub(mul(o, sub(one,b)), d)
+    return [div(sub(m,d), add(a,mul(b,m)))]
+  })
+}
+
+// src/time
+
+// Radix-2 DIT, positive exponent for frequency-to-time conversion.
+function fft(input, inverse = false) {
+  const n = input.length
+  check(n && !(n & (n-1)), 'FFT length must be a power of two')
+  const a = input.slice()
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1
+    for (; j & bit; bit >>= 1) j ^= bit
+    j ^= bit
+    if (i < j) [a[i], a[j]] = [a[j], a[i]]
+  }
+  for (let size = 2; size <= n; size *= 2) {
+    for (let j = 0; j < size/2; j++) {
+      const w = polar(1, (inverse ? 1 : -1)*tau*j/size)
+      for (let k = j; k < n; k += size) {
+        const t = mul(w, a[k+size/2])
+        a[k+size/2] = sub(a[k], t)
+        a[k] = add(a[k], t)
+      }
+    }
+  }
+  return inverse ? a.map(z => scale(z, 1/n)) : a
+}
+
+// One period of the analytic bandpass envelope. No DC extrapolation.
+function echo(net, channel = 0, window = 'hann', padding = 4) {
+  const p = net.points
+  const n = p.length
+  check(n >= 4, 'Time view needs four or more points')
+  check(['hann','rect'].includes(window) && [1,2,4].includes(padding), 'Invalid window or padding')
+  check(Number.isInteger(channel) && channel >= 0 && channel < net.ports**2, 'Unavailable channel')
+  const span = p.at(-1).f - p[0].f
+  const df = span / (n - 1)
+  check(p.every(({f}, i) => Math.abs(f - p[0].f - i * df) <= df * 1e-5),
+    'Time view needs a uniformly spaced frequency grid')
+  const size = 2 ** Math.ceil(Math.log2(n * padding))
+  const data = Array(size).fill(zero)
+  let sum = 0
+  for (let i = 0; i < n; i++) {
+    const w = window === 'rect' ? 1 : (1 - Math.cos(tau*i/(n-1)))/2
+    sum += w
+    data[i] = scale(p[i].s[channel], w)
+  }
+  const amplitude = fft(data, true).map(z => abs(z) * size / sum)
+  let peak = 0
+  amplitude.forEach((v, i) => { if (v > amplitude[peak]) peak = i })
+  const dt = 1 / (size * df)
+  return {dt, period:1/df, inverseSpan:1/span, amplitude,
+    peakSeconds:amplitude[peak] > 0 ? peak * dt : null, peakAmplitude:amplitude[peak]}
+}
+
+function distance(seconds, velocityFactor, reflection = true) {
+  check(Number.isFinite(seconds) && seconds >= 0 && Number.isFinite(velocityFactor) &&
+    velocityFactor > 0 && velocityFactor <= 1, 'Expected nonnegative time and 0 < VF ≤ 1')
+  return seconds * 299792458 * velocityFactor / (reflection ? 2 : 1)
+}
+
+// src/match
+
+// Elements are ALWAYS ordered from the source toward the load.
+// Reactance X is in ohms. Susceptance B is in siemens.
+function reactive(branch, amount, omega) {
+  if (Math.abs(amount) < 1e-14) return null
+  const seriesBranch = branch === 'series'
+  const type = (amount > 0) === seriesBranch ? 'L' : 'C'
+  const value = (amount > 0 ? amount : -1 / amount) / omega
+  return {branch, type, value}
+}
+
+function synthesize(gamma, z0, f) {
+  check(f > 0 && Number.isFinite(f) && z0 > 0, 'Matching requires positive frequency and reference')
+  check(abs(gamma) < 1 - 1e-10, 'Matching requires a passive load with positive resistance')
+  const z = scale(impedance(gamma, z0), 1/z0)
+  const [r, x] = z
+  const [g, b] = div(one, z)
+  const w = tau * f
+  const result = []
+  const append = (parallelFirst, xs, bp) => {
+    const parts = [reactive('series', xs*z0, w), reactive('shunt', bp/z0, w)].filter(Boolean)
+    if (parallelFirst) parts.reverse()
+    if (!result.some(row => row.length === parts.length && row.every((p, i) =>
+      p.branch === parts[i].branch && p.type === parts[i].type &&
+      Math.abs(p.value / parts[i].value - 1) < 1e-10))) result.push(parts)
+  }
+  // Move to the g=1 circle, then cancel susceptance, or do the dual operation.
+  for (const sign of [-1, 1]) {
+    if (r <= 1 + 1e-12) {
+      const t = sign * Math.sqrt(Math.max(0, r*(1-r)))
+      append(true, t-x, t/r)
+    }
+    if (g <= 1 + 1e-12) {
+      const t = sign * Math.sqrt(Math.max(0, g*(1-g)))
+      append(false, t/g, t-b)
+    }
+  }
+  return result
+}
+
+function element(part, f, z0, q, factor = 1, esrHz = null) {
+  check(['series','shunt'].includes(part.branch) && ['L','C'].includes(part.type) &&
+    part.value > 0 && Number.isFinite(part.value) && q > 0 && factor > 0 && f >= 0,
+    'Invalid reactive component')
+  if (f === 0 && part.type === 'C')
+    return part.branch === 'series' ? [one,[0,0],[0,0],one] : line(0,0)
+  if (f === 0 && part.branch === 'shunt') return [[-1,0],[0,0],[0,0],[-1,0]]
+  const x = tau * f * part.value * factor
+  const reactance = part.type === 'L' ? x : -1/x
+  const atRef = esrHz === null ? x : tau * esrHz * part.value * factor
+  const z = [(part.type === 'L' ? atRef : 1/atRef)/q, reactance]
+  return part.branch === 'series' ? series(z,z0) : shunt(div(one,z),z0)
+}
+
+function matchingNetwork(parts, f, z0, q = Infinity, factors = []) {
+  let s = line(f,0)
+  for (let j = 0; j < parts.length; j++)
+    s = connect(s, element(parts[j], f, z0, q, factors[j] ?? 1))
+  return s
+}
+
+function applyMatch(net, parts, q = Infinity) {
+  check(net.ports === 1, 'Use a single-port load')
+  return transform(net, (s, f) => connect(matchingNetwork(parts, f, net.z0, q), s))
+}
+
+const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2]
+function componentChoices(p) {
+  const power = Math.floor(Math.log10(p.value))
+  const values = [-1,0,1].flatMap(d => E12.map(k => k * 10**(power+d)))
+  values.sort((a,b) => Math.abs(Math.log(a/p.value)) - Math.abs(Math.log(b/p.value)))
+  return values.slice(0,3).map(value => ({...p, value}))
+}
+
+function discrete(parts) {
+  return parts.reduce((rows, part) =>
+    rows.flatMap(row => componentChoices(part).map(p => [...row,p])), [[]])
+}
+
+function performanceAt(s, load) {
+  const gamma = connect(s, [load])[0]
+  // Dissipated power in the load / incident power at a matched source.
+  const transfer = (1 - abs(load)**2) * abs(div(s[1], sub(one, mul(s[3], load))))**2
+  return {gamma, transfer}
+}
+
+function evaluate(net, points, center, parts, q, tolerance) {
+  const factors = tolerance === 0 ? [1] : [1-tolerance,1,1+tolerance]
+  const grid = parts.reduce(rows => rows.flatMap(row => factors.map(a => [...row,a])), [[]])
+  let worstDb = -Infinity, worstHz, worstFactors, minTransfer = Infinity
+  let nominalDb = -Infinity
+  for (const combo of grid) {
+    const nominal = combo.every(k => k === 1)
+    for (const {f, s} of points) {
+      const test = matchingNetwork(parts, f, net.z0, q, combo)
+      const {gamma, transfer} = performanceAt(test, s[0])
+      const value = level(gamma)
+      if (nominal) nominalDb = Math.max(nominalDb, value)
+      if (value > worstDb) {
+        worstDb = value
+        worstHz = f
+        worstFactors = combo
+      }
+      minTransfer = Math.min(minTransfer, transfer)
+    }
+  }
+  const m = performanceAt(matchingNetwork(parts, center.f, net.z0, q), center.s[0])
+  return {parts, centerDb:level(m.gamma), centerTransfer:m.transfer, nominalDb, worstDb,
+    worstHz, worstFactors, minTransfer, evaluations:grid.length * points.length}
+}
+
+function design(net, centerHz, {bandPct = 5, q = 60, tolerance = 0.05} = {}) {
+  check(net.ports === 1, 'Matching needs an S1P load')
+  check(Number.isFinite(q) && q >= 1 && q <= 1e6 && Number.isFinite(tolerance) &&
+    tolerance >= 0 && tolerance <= 0.5 && Number.isFinite(bandPct) && bandPct >= 0 && bandPct <= 100,
+    'Expected Q 1–1000000, tolerance 0–50% and half-band 0–100%')
+  check(centerHz >= net.points[0].f && centerHz <= net.points.at(-1).f, 'Center outside sweep')
+  const center = net.points[nearest(net, centerHz)]
+  const ideal = synthesize(center.s[0], net.z0, center.f)
+  const points = net.points.filter(p => Math.abs(p.f-center.f) <= center.f*bandPct/100)
+  check(points.length <= 2001, 'Narrow the band to at most 2001 samples')
+  check(points.every(p => p.f > 0 && abs(p.s[0]) <= 1), 'Positive frequencies and passive load required in band')
+  const choices = new Map()
+  for (const parts of ideal.flatMap(discrete)) choices.set(JSON.stringify(parts), parts)
+  const rows = [...choices.values()].map(parts => evaluate(net, points, center, parts, q, tolerance))
+  rows.sort((a,b) => a.worstDb - b.worstDb || b.minTransfer - a.minTransfer)
+  return {centerHz:center.f, q, tolerance, bandPct, startHz:points[0].f, stopHz:points.at(-1).f,
+    samples:points.length, baseline:evaluate(net, points, center, [], q, 0), ideal, rows}
+}
+
+// src/lab
+
+function sweep(name, start, stop, count, ports, z0, model) {
+  check(Number.isInteger(count) && count >= 2 && count <= 100001, 'Invalid point count')
+  const points = Array.from({length:count}, (_, i) => {
+    const f = start + (stop-start) * i / (count-1)
+    return {f, s:model(f)}
+  })
+  return validate({name, ports, z0, points})
+}
+
+function ladder({kind, order, center, width, z0}) {
+  check(['lowpass','highpass','bandpass'].includes(kind) && Number.isInteger(order) &&
+    order >= 1 && order <= 9, 'Use a Butterworth order from 1 to 9')
+  check(Number.isFinite(center) && center > 0 && Number.isFinite(z0) && z0 > 0, 'Invalid center or reference')
+  const w = tau * center
+  const bw = tau * width
+  if (kind === 'bandpass') check(Number.isFinite(bw) && bw > 0 && bw <= 2*w, 'Expected 0 < BW ≤ 2f₀')
+  const parts = []
+  for (let i = 1; i <= order; i++) {
+    const g = 2 * Math.sin(Math.PI * (2*i - 1)/(2*order))
+    const inSeries = i % 2 === 1
+    const branch = inSeries ? 'series' : 'shunt'
+    const addPart = (type, value) => parts.push({branch, type, value, stage:i})
+    if (kind === 'lowpass') {
+      if (inSeries) addPart('L', g*z0/w)
+      else addPart('C', g/(z0*w))
+    } else if (kind === 'highpass') {
+      if (inSeries) addPart('C', 1/(g*z0*w))
+      else addPart('L', z0/(g*w))
+    } else if (inSeries) {
+      addPart('L', g*z0/bw)
+      addPart('C', bw/(g*z0*w*w))
+    } else {
+      addPart('L', z0*bw/(g*w*w))
+      addPart('C', g/(z0*bw))
+    }
+  }
+  return parts
+}
+
+function filter(options = {}) {
+  const spec = {kind:'bandpass', order:3, center:2.45e9, width:6e8,
+    z0:50, qL:90, qC:250, count:501, loss:'q', ...options}
+  const {kind, center, width, z0, qL, qC, count} = spec
+  const parts = ladder(spec)
+  check(['q','esr'].includes(spec.loss), 'Unknown loss model')
+  const esrHz = spec.loss === 'esr' ? center : null
+  check(qL >= 1 && qC >= 1, 'Expected positive component Q ≥ 1')
+  const span = kind === 'bandpass' ? Math.min(center*0.95, 1.5*width) : 0.95*center
+  const net = sweep('Butterworth · ' + kind, center-span, center+span, count, 2, z0, f =>
+    parts.reduce((s, p) => connect(s, element(p, f, z0, p.type === 'L' ? qL : qC, 1, esrHz)), line(f,0)))
+  return {net, parts, spec}
+}
+
+function loadDemo() {
+  return sweep('RLC · 22 Ω', 1.55e9, 3.35e9, 501, 1, 50, f => {
+    const w = tau*f
+    const l = 11e-9, c = 1 / (l * (tau*2.32e9)**2)
+    return [reflection([22, w*l - 1/(w*c)], 50)]
+  })
+}
+
+function cableDemo() {
+  // Two synthetic round-trip delays. At VF 0.66 the larger return is ~2.37 m away.
+  return sweep('Cable · two echoes', 10e6, 2010e6, 801, 1, 50, f =>
+    [add(polar(0.12,-tau*f*7e-9), polar(0.48,-tau*f*24e-9))])
+}
+
+function fixtureDemo() {
+  const {net:dut} = filter()
+  const left = transform(dut, (_, f) => connect(line(f,0.86e-9,0.8),
+    series([0.25, tau*f*1.8e-9], dut.z0)))
+  const right = transform(dut, (_, f) => connect(shunt([0,tau*f*0.62e-12], dut.z0),
+    line(f,0.4e-9,0.55)))
+  const raw = cascade(left, cascade(dut, right))
+  return {raw:{...raw, name:'Filter + fixtures'}, left, right, dut}
+}
+
+function oslDemo() {
+  const dut = loadDemo()
+  function measure(standard) {
+    return transform(dut, ([g], f) => {
+      const gamma = standard === null ? g : [standard,0]
+      const d = polar(0.09, -tau*f*0.22e-9)
+      const b = polar(0.13, tau*f*0.04e-9)
+      const tracking = polar(0.78, -tau*f*0.38e-9)
+      return [add(d, div(mul(tracking,gamma), sub(one,mul(b,gamma))))]
+    })
+  }
+  return {raw:{...measure(null), name:'OSL · raw'}, open:measure(1), short:measure(-1), load:measure(0), dut}
+}
+
+// Two-sided tolerances apply independently to each component. Q is held fixed.
+function sensitivity(spec, tolerance, trials, seed, startHz, stopHz, maxLoss) {
+  check(Number.isInteger(trials) && trials > 0 && trials <= 5000 &&
+    Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, 'Invalid simulation size or seed')
+  check(Number.isFinite(tolerance) && tolerance >= 0 && tolerance <= 0.5 &&
+    Number.isFinite(maxLoss) && maxLoss >= 0 && maxLoss <= 300, 'Invalid tolerance or loss')
+  const {net, parts, spec:cfg} = filter(spec)
+  check(startHz >= net.points[0].f && stopHz <= net.points.at(-1).f && stopHz >= startHz, 'Invalid band')
+  const pts = net.points.filter(p => p.f >= startHz && p.f <= stopHz)
+  check(pts.length && trials * pts.length * parts.length <= 1e7, 'Use a smaller simulation or select a populated band')
+  let state = seed
+  const draw = () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return 1 + (state / 2147483648 - 1) * tolerance
+  }
+  const losses = []
+  let worst
+  for (let i = 0; i < trials; i++) {
+    const factors = parts.map(draw)
+    let peak = -Infinity, freq
+    for (const {f} of pts) {
+      const s = parts.reduce((x,p,j) => connect(x, element(p,f,cfg.z0,
+        p.type === 'L' ? cfg.qL : cfg.qC, factors[j], cfg.loss === 'esr' ? cfg.center : null)), line(f,0))
+      const loss = -20*Math.log10(Math.max(1e-15,abs(s[1])))
+      if (loss > peak) { peak = loss; freq = f }
+    }
+    losses.push(peak)
+    if (!worst || peak > worst.loss) worst = {trial:i+1, loss:peak, freq, factors}
+  }
+  losses.sort((a,b) => a-b)
+  const percentile = p => losses[Math.ceil(p*trials)-1]
+  return {trials, tolerance, seed, samples:pts.length, startHz, stopHz, maxLoss,
+    passes:losses.filter(x => x <= maxLoss).length, median:percentile(0.5), p95:percentile(0.95), worst}
+}
+
+// src/circuit
+
+// Connect the parts in source-to-load order. Each shunt terminates at ground.
+function components({spec,parts}) {
+  let cursor = 'in'
+  const serial = {L:0, C:0}
+  return parts.map((p,i) => {
+    const node = cursor
+    if (p.branch === 'series') cursor = 'n'+(i+1)
+    const end = p.branch === 'series' ? cursor : '0'
+    const q = p.type === 'L' ? spec.qL : spec.qC
+    const u = tau * spec.center * p.value
+    const resistance = (p.type === 'L' ? u : 1/u) / q
+    return {...p,ref:p.type+(++serial[p.type]),node,end,q,resistance}
+  })
+}
+
+function bom(model) {
+  const rows = components(model).map(p =>
+    [p.ref,p.stage,p.branch,p.node,p.end,p.value,p.type === 'L'?'H':'F',p.q,p.resistance].join(','))
+  return ['ref,stage,branch,from,to,value_SI,unit,Q,ESR_at_f0_ohm',...rows,''].join('\r\n')
+}
+
+// 2 V AC Thevenin source: incident voltage 1 V, V(out) = S21, V(in) - 1 = S11.
+// wrdata includes frequency plus real and imaginary parts of both voltages.
+function spice(model) {
+  const {net, spec} = model
+  check(spec.loss === 'esr','SPICE requires fixed ESR at the design frequency')
+  const parts = components(model)
+  const out = parts.filter(p => p.branch === 'series').at(-1).end
+  const text = ['WaveBench Butterworth '+spec.kind+' order '+spec.order,
+    '* Fixed ESR at '+spec.center+' Hz. V(in)-1 = S11 and V('+out+') = S21.',
+    'Vsource src 0 DC 0 AC 2','Rsource src in '+spec.z0]
+  for (const p of parts) {
+    const middle = 'x'+p.ref
+    if (p.resistance) text.push('R'+p.ref+' '+p.node+' '+middle+' '+p.resistance)
+    text.push(p.ref+' '+(p.resistance ? middle : p.node)+' '+p.end+' '+p.value)
+  }
+  text.push('Rload '+out+' 0 '+spec.z0,
+    '.ac lin '+net.points.length+' '+net.points[0].f+' '+net.points.at(-1).f,
+    '.control','set numdgt=15','set wr_singlescale','run',
+    'wrdata wavebench-ac.dat v(in) v('+out+')','quit','.endc','.end','')
+  return text.join('\n')
+}
+
+function symbol(type, x, y, vertical) {
+  const drawing = type === 'L' ?
+    'M-43 0H-24a6 7 0 0 1 12 0a6 7 0 0 1 12 0a6 7 0 0 1 12 0a6 7 0 0 1 12 0H43' :
+    'M-43 0H-5M-5 -15V15M5 -15V15M5 0H43'
+  return '<path transform="translate('+x+' '+y+') rotate('+(vertical ? 90 : 0)+')" d="'+drawing+'"/>'
+}
+function schematic(model) {
+  const parts = components(model)
+  let x = 50
+  const lines = [], labels = []
+  const wire = (a,b) => lines.push('<path d="M'+a+' 83H'+b+'"/>')
+  const caption = (a,b,s,fill='#d9f3f3') => labels.push('<text x="'+a+'" y="'+b+'" fill="'+fill+'">'+s+'</text>')
+  caption(23,88,'IN')
+  for (const p of parts) {
+    const sh = p.branch === 'shunt'
+    const u = x + 59
+    const value = p.type === 'L' ? Number((p.value*1e9).toPrecision(4))+' nH' : Number((p.value*1e12).toPrecision(4))+' pF'
+    wire(x,sh ? x+118 : u-43)
+    if (!sh) wire(u+43,x+118)
+    lines.push(symbol(p.type,u,sh ? 126 : 83,sh))
+    if (sh) lines.push('<circle cx="'+u+'" cy="83" r="3" fill="#6deac7"/>'+
+      '<path d="M'+(u-12)+' 169h24m-20 5h16m-12 5h8"/>')
+    caption(u,sh ? 201 : 27,p.ref,'#ffb672')
+    caption(u,sh ? 222 : 48,value)
+    x += 118
+  }
+  caption(x+28,88,'OUT')
+  const w = x+58
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' 245" width="'+w+'" height="245" role="img" aria-label="LC ladder">'+
+    '<rect width="100%" height="100%" rx="10" fill="#0c161c"/>'+
+    '<g stroke="#6deac7" stroke-width="2" stroke-linecap="round" fill="none">'+lines.join('')+'</g>'+
+    '<g text-anchor="middle" font-family="Consolas, monospace" font-size="14">'+labels.join('')+'</g></svg>'
+}
+
+// web/plots
+
+const ink = ['#62e4c2','#ffb672','#b296fc','#83baff']
+const muted = '#95acb6'
+const gridColor = '#293a43'
+const mono = '12px Consolas, monospace'
+const compact = (v, d = 4) => Number(v.toPrecision(d)).toString()
+function freqUnit(f) {
+  return f >= 1e9 ? [1e9,'GHz'] : f >= 1e6 ? [1e6,'MHz'] : f >= 1e3 ? [1e3,'kHz'] : [1,'Hz']
+}
+function frequency(f, d = 6) {
+  const [k,u] = freqUnit(f)
+  return compact(f/k,d)+' '+u
+}
+function context(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight
+  const ratio = Math.min(window.devicePixelRatio || 1, 3)
+  canvas.width = Math.round(w*ratio)
+  canvas.height = Math.round(h*ratio)
+  const ctx = canvas.getContext('2d')
+  ctx.scale(ratio,ratio)
+  ctx.font = mono
+  ctx.lineJoin = ctx.lineCap = 'round'
+  return {ctx, w, h}
+}
+function stroke(ctx, color, width = 1) {
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.stroke()
+}
+function segment(ctx, x1, y1, x2, y2, color = gridColor) {
+  ctx.beginPath()
+  ctx.moveTo(x1,y1)
+  ctx.lineTo(x2,y2)
+  stroke(ctx,color)
+}
+function label(ctx, x, y, text, align = 'center', color = muted) {
+  ctx.textAlign = align
+  ctx.fillStyle = color
+  ctx.fillText(text,x,y)
+}
+function dot(ctx, x, y, color) {
+  ctx.beginPath()
+  ctx.arc(x,y,4.6,0,tau)
+  ctx.fillStyle = color
+  ctx.fill()
+  stroke(ctx,'#101c20',1.8)
+}
+// Keep the grid and the traces as pixels while the marker moves. The callback
+// is replaced on resize and on every trace, band, model or reference change.
+function markerLayer(ctx) {
+  const base = document.createElement('canvas')
+  base.width = ctx.canvas.width
+  base.height = ctx.canvas.height
+  base.getContext('2d').drawImage(ctx.canvas,0,0)
+  return () => {
+    ctx.save()
+    ctx.resetTransform()
+    ctx.globalCompositeOperation = 'copy'
+    ctx.drawImage(base,0,0)
+    ctx.restore()
+  }
+}
+function nice(x) {
+  const s = 10**Math.floor(Math.log10(x))
+  return [1,2,2.5,5,10].find(t => t*s >= x)*s
+}
+
+function frame(canvas, {x0,x1,low,high,unit,yUnit}, seriesList, marker, band) {
+  const {ctx,w,h} = context(canvas)
+  const left = 52, right = w-14, bottom = h-31, top = 23
+  const step = nice((high-low)/5.5)
+  low = Math.floor(low/step)*step
+  high = Math.ceil(high/step)*step
+  const X = x => x0 === x1 ? (left+right)/2 : left+(right-left)*(x-x0)/(x1-x0)
+  const Y = y => bottom-(bottom-top)*(y-low)/(high-low)
+  const n = Math.max(2,Math.min(8, Math.floor((right-left)/84)))
+  if (band) {
+    ctx.fillStyle = '#6ce7c010'
+    ctx.fillRect(X(band[0]),top,X(band[1])-X(band[0]),bottom-top)
+  }
+  for (let i = 0; i <= n; i++) {
+    if (x0 === x1 && i) break
+    const v = x0+(x1-x0)*i/n, x = X(v)
+    segment(ctx,x,top,x,bottom)
+    label(ctx,x,bottom+21,compact(v,5),i === n ? 'right' : 'center')
+  }
+  label(ctx,5,bottom+21,unit,'left')
+  for (let i = 0; i < 14; i++) {
+    const y = low+i*step
+    if (y > high + step/2) break
+    segment(ctx,left,Y(y),right,Y(y),Math.abs(y)<step/1000 ? '#405460' : gridColor)
+    label(ctx,left-10,Y(y)+4,compact(Math.abs(y)<step/1000 ? 0 : y), 'right')
+  }
+  label(ctx,left-10,11,yUnit,'right')
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left-1,top-2,right-left+2,bottom-top+4)
+  ctx.clip()
+  for (const {xs,ys,color,dashed,fill} of seriesList) {
+    ctx.beginPath()
+    let pen = false
+    for (let i = 0; i < xs.length; i++) {
+      const v = ys[i]
+      if (v === null) { pen = false; continue }
+      const x = X(xs[i]), y = Y(v)
+      if (pen) ctx.lineTo(x,y)
+      else ctx.moveTo(x,y)
+      pen = true
+    }
+    ctx.setLineDash(dashed ? [5,4] : [])
+    ctx.globalAlpha = dashed ? 0.65 : 1
+    stroke(ctx,color,dashed ? 1.5 : 2.15)
+    if (fill) {
+      ctx.lineTo(right,bottom)
+      ctx.lineTo(left,bottom)
+      ctx.closePath()
+      const gradient = ctx.createLinearGradient(0,top,0,bottom)
+      gradient.addColorStop(0,color+'23')
+      gradient.addColorStop(1,color+'00')
+      ctx.fillStyle = gradient
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    ctx.setLineDash([])
+  }
+  ctx.restore()
+  const invert = px => x0+(x1-x0)*Math.max(0,Math.min(1,(px-left)/(right-left)))
+  if (marker === null) return {invert}
+  const restore = markerLayer(ctx)
+  function mark(index) {
+    restore()
+    const x = X(seriesList.find(t => !t.dashed).xs[index])
+    ctx.setLineDash([4,5])
+    segment(ctx,x,top,x,bottom,'#c4e2df99')
+    ctx.setLineDash([])
+    label(ctx,x,top-8,'M', 'center','#e1fff9')
+    for (const row of seriesList) {
+      if (row.dashed) continue
+      const v = row.ys[index]
+      if (v !== null && v >= low && v <= high) dot(ctx,x,Y(v),row.color)
+    }
+  }
+  mark(marker.index)
+  return {invert,mark}
+}
+
+const cache = new WeakMap()
+function samples(net, mode, j) {
+  if (!cache.has(net)) cache.set(net,new Map())
+  const data = cache.get(net)
+  const key = mode+j
+  if (!data.has(key)) {
+    const arr = mode === 'delay' ? delays(net,j).map(t => t === null ? null : t*1e9)
+      : net.points.map(p => mode === 'mag' ? level(p.s[j]) : phaseDeg(p.s[j]))
+    data.set(key,arr)
+  }
+  return data.get(key)
+}
+function responsePlot(canvas, state) {
+  const {net, overlay, mode, active, index, band} = state
+  const first = net.points[0].f, last = net.points.at(-1).f
+  const [k,unit] = freqUnit(last)
+  const traces = []
+  let low = Infinity, high = -Infinity
+  for (const data of [overlay,net]) {
+    if (!data) continue
+    const xs = data.points.map(p => p.f/k)
+    for (const j of active) {
+      const ys = samples(data,mode,j)
+      for (let i = 0; i < ys.length; i++) {
+        if (ys[i] !== null && xs[i] >= first/k && xs[i] <= last/k) {
+          low = Math.min(low,ys[i])
+          high = Math.max(high,ys[i])
+        }
+      }
+      traces.push({xs,ys,color:ink[j],dashed:data !== net,fill:data === net && mode === 'mag' && (j === 1 || net.ports === 1)})
+    }
+  }
+  if (!Number.isFinite(low)) { low = -1; high = 1 }
+  if (mode === 'mag') {
+    low = Math.min(-20,Math.max(-100,low))
+    high = Math.max(0,high)
+    if (!traces.some(t => t.ys.some(y => y > -100))) low = -300
+  } else if (mode === 'phase') {
+    low = -180; high = 180
+  } else if (high-low < 1e-6) {
+    low -= 0.5; high += 0.5
+  }
+  const {invert,mark} = frame(canvas, {x0:first/k,x1:last/k,low,high,unit,
+    yUnit:{mag:'dB',phase:'deg',delay:'ns'}[mode]}, traces,
+    {index}, band?.map(f => f/k))
+  return {invert:px => k * invert(px),mark}
+}
+
+function smithPlot(canvas, {net, overlay, port, index}) {
+  const {ctx,w,h} = context(canvas)
+  const x = w/2, y = h/2
+  const radius = Math.max(1,Math.min(w,h)/2-17)
+  let extent = 1
+  for (const data of [net,overlay]) if (data)
+    for (const p of data.points) extent = Math.max(extent,abs(p.s[port]))
+  const r = radius/extent
+  const xy = ([a,b]) => [x+r*a,y-r*b]
+  const circle = (a,b,t,color) => {
+    ctx.beginPath()
+    ctx.arc(a,b,t,0,tau)
+    stroke(ctx,color)
+  }
+  circle(x,y,r,'#49616c')
+  ctx.save()
+  ctx.clip()
+  segment(ctx,x-r,y,x+r,y,'#435965')
+  for (const k of [0.2,0.5,1,2,5]) {
+    circle(x+r*k/(1+k),y,r/(1+k),gridColor)
+    circle(x+r,y-r/k,r/k,gridColor)
+    circle(x+r,y+r/k,r/k,gridColor)
+  }
+  ctx.restore()
+  ctx.font = '10.5px Consolas,monospace'
+  if (r > 50) {
+    for (const k of [0,0.2,0.5,1,2,5]) {
+      const [a,b] = xy(reflection([k,0],1))
+      label(ctx,a,b-4,String(k))
+    }
+    for (const k of [-2,-1,-0.5,0.5,1,2]) {
+      const [a,b] = reflection([0,k],1)
+      label(ctx,x+a*(r+11),y-b*(r+10)+3,(k>0?'+':'')+k)
+    }
+  }
+  for (const item of [overlay,net]) {
+    if (!item) continue
+    const color = ink[port]
+    ctx.setLineDash(item === net ? [] : [4,4])
+    ctx.globalAlpha = item === net ? 1 : 0.5
+    ctx.beginPath()
+    item.points.forEach((p,i) => {
+      const [u,v] = xy(p.s[port])
+      if (!i) ctx.moveTo(u,v)
+      else ctx.lineTo(u,v)
+    })
+    stroke(ctx,color,item === net ? 2.15 : 1.4)
+  }
+  ctx.setLineDash([])
+  ctx.globalAlpha = 1
+  const restore = markerLayer(ctx)
+  function mark(i) {
+    restore()
+    dot(ctx,...xy(net.points[i].s[port]),'#f4feff')
+  }
+  mark(index)
+  function invert(px,py) {
+    let result = 0, best = Infinity
+    net.points.forEach((p,i) => {
+      const [u,v] = xy(p.s[port])
+      const d = (px-u)**2 + (py-v)**2
+      if (d < best) { best = d; result = i }
+    })
+    return result
+  }
+  return {invert,mark}
+}
+
+// web/app
+
+const $ = id => document.getElementById(id)
+const all = selector => [...document.querySelectorAll(selector)]
+let english = false
+const tr = (zh,en) => english ? en : zh
+const fmt = (x, d = 2) => x === null ? '—' : Math.abs(x) >= 1e6 ? x.toExponential(2) : x.toFixed(d)
+const pct = x => fmt(x*100,1)+'%'
+const hz = x => frequency(x,6)
+const mhz = x => Number((x/1e6).toPrecision(15))
+const dbText = x => (x <= -300 ? '≤−300' : fmt(x))+' dB'
+const textZ = z => z ? fmt(z[0]) + (z[1] < 0 ? ' − j' : ' + j') + fmt(Math.abs(z[1])) : '∞'
+const write = (id,text) => { $(id).textContent = text }
+const html = (id,markup) => { $(id).innerHTML = markup }
+const listen = (id,event,fn) => $(id).addEventListener(event,fn)
+const press = (selector,fn) => all(selector).forEach(e => e.setAttribute('aria-pressed', String(fn(e))))
+const field = (label,id,value,step='any') =>
+  '<label>'+label+'<input id="'+id+'" type="number" step="'+step+'" value="'+value+'"></label>'
+const choose = (label,id,rows) => '<label>'+label+'<select id="'+id+'">'+
+  rows.map(([key,title]) => '<option value="'+key+'">'+title+'</option>').join('')+'</select></label>'
+const button = (id,label,primary=false) => '<button id="'+id+'" class="'+(primary?'primary':'')+'">'+label+'</button>'
+const hint = text => '<p class="hint">'+text+'</p>'
+const pairSummary = rows => '<div class="summary">'+rows.map(([key,value]) =>
+  '<div><span class="label">'+key+'</span><strong>'+value+'</strong></div>').join('')+'</div>'
+const asTable = (names,rows) => '<div class="table"><table><thead><tr>'+names.map(s => '<th>'+s+'</th>').join('')+
+  '</tr></thead><tbody>'+rows.map(row => '<tr>'+row.map(v => '<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const val = id => numberToken($(id).value)
+function message(text = '', error = false) {
+  const target = $(error ? 'errors' : 'notice')
+  target.hidden = !text
+  target.textContent = text
+}
+function protect(fn, upper = false) {
+  return async event => {
+    try {
+      message('', !upper)
+      await fn(event)
+    } catch (err) {
+      message((upper ? tr('操作失败 · ','Error · ') : '') + err.message, !upper)
+    }
+  }
+}
+const click = (id,fn,upper) => listen(id,'click',protect(fn,upper))
+
+const demos = {
+  filter:['2.45 GHz 带通滤波器','2.45 GHz bandpass filter',() => filter().net,'band'],
+  load:['天线等效负载','Antenna equivalent',loadDemo,'match'],
+  cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
+  fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
+  osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
+}
+const state = {mode:'mag', active:[0,1], port:0, index:0, net:null, tab:'band', overlay:null,
+  band:null, origin:'demo', demo:'filter', history:[], spec:null, lastReport:null, steps:[]}
+let plotView, smithView, drawEcho, ticket = 0
+const title = () => state.demo ? demos[state.demo][english ? 1 : 0] : state.net.name
+function refreshLabels() {
+  document.documentElement.lang = english ? 'en' : 'zh-CN'
+  for (const e of all('[data-en]')) {
+    if (!e.dataset.zh) e.dataset.zh = e.textContent
+    e.textContent = english ? e.dataset.en : e.dataset.zh
+  }
+  write('language',english ? '中' : 'EN')
+  $('example').replaceChildren(new Option(tr('载入示例','Examples'),''),...Object.entries(demos).map(([k,d]) =>
+    new Option(d[english ? 1 : 0], k)))
+}
+function heading() {
+  const {net,origin} = state
+  const source = {
+    demo:tr('仿真示例','SIMULATION'), file:tr('本地文件','LOCAL FILE'),
+    processed:tr('处理结果','PROCESSED'), design:tr('电路仿真','CIRCUIT MODEL')
+  }[origin]
+  write('source',source+'   /   S'+net.ports+'P')
+  write('name',title())
+  write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
+    compact(net.z0,6)+' Ω'].join('   ·   '))
+  $('undo').disabled = !state.history.length
+  $('ports').hidden = net.ports === 1
+  press('[data-mode]',e => e.dataset.mode === state.mode)
+  press('[data-port]',e => +e.dataset.port === state.port)
+  $('slider').max = net.points.length-1
+  write('lo',hz(net.points[0].f))
+  write('hi',hz(net.points.at(-1).f))
+  html('traces',channels.slice(0,net.ports**2).map((name,j) =>
+    '<button data-trace="'+j+'" aria-pressed="'+state.active.includes(j)+'"><b style="--trace:'+ink[j]+'"></b>'+name+'</button>').join(''))
+  if (state.overlay) {
+    const e = document.createElement('button')
+    e.className = 'overlay'
+    e.textContent = '┄ '+state.overlay.name+' ×'
+    e.title = tr('移除对比','Remove overlay')
+    e.onclick = () => { state.overlay = null; heading(); draw() }
+    $('traces').append(e)
+  }
+}
+function draw(markerOnly = false) {
+  const {net,index,port} = state
+  const {f,s} = net.points[index]
+  const gamma = s[port]
+  const z = impedance(gamma,net.z0)
+  const visible = ['response','smith'].every(id => $(id).clientWidth && $(id).clientHeight)
+  if (!visible) {
+    plotView = smithView = null
+  } else if (markerOnly && plotView && smithView) {
+    plotView.mark(index)
+    smithView.mark(index)
+  } else {
+    plotView = responsePlot($('response'),state)
+    smithView = smithPlot($('smith'),state)
+  }
+  $('slider').value = index
+  $('freq').value = mhz(f)
+  write('smithInfo',channels[port]+'   ·   |Γ| '+fmt(abs(gamma),4)+'   ·   Z₀ '+compact(net.z0)+' Ω')
+  const cols = [[channels[port],dbText(level(gamma))]]
+  if (net.ports === 2) cols.push([port ? 'S12':'S21',dbText(level(s[port ? 2 : 1]))])
+  cols.push(['VSWR',abs(gamma) === 1 ? '∞' : fmt(vswr(gamma))],
+    ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
+  html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
+    v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+}
+function setMarker(index) {
+  state.index = index
+  if ($('target')) {
+    $('target').value = mhz(state.net.points[index].f)
+    clearReport()
+  }
+  draw(true)
+}
+
+function show(net, {demo = '', origin = 'file', overlay = null, tab = 'band', spec = null, retain = false, operation = null} = {}) {
+  ticket++
+  if (retain) {
+    const {net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab} = state
+    state.history.push({net:old,origin:prior,demo:oldDemo,index,spec:oldSpec,tab:oldTab,steps:state.steps})
+    if (state.history.length > 4) state.history.shift()
+  } else state.history = []
+  const index = retain && operation ? nearest(net,state.net.points[state.index].f) : Math.floor(net.points.length/2)
+  state.steps = operation ? [...state.steps,operation] : [{origin, input:demo || net.name, spec}]
+  Object.assign(state,{net,demo,origin,overlay,index,tab,port:0,spec,band:null,mode:'mag',
+    active:net.ports === 1 ? [0] : [0,1]})
+  message()
+  heading()
+  renderTab()
+}
+function example(key) {
+  const [, , create, tab] = demos[key]
+  show(create(),{demo:key,origin:'demo',tab,spec:key === 'filter' ? filter().spec : null})
+}
+function processed(net, label, operation) {
+  const old = state.net
+  show({...net,name:label},{origin:'processed',retain:true,overlay:net.z0 === old.z0 ? old : null,tab:'band',operation})
+  message(tr('已应用。可撤销回到上一步。','Applied. Undo restores the previous sweep.'))
+}
+
+async function readLocal(file) {
+  check(file && file.size <= fileLimit, tr('请选择不超过 24 MiB 的文件','Select a file up to 24 MiB'))
+  return parseTouchstone(await file.text(),file.name)
+}
+async function loadLocal(file, overlay = false) {
+  const id = ++ticket
+  const net = await readLocal(file)
+  if (id !== ticket) return
+  if (!overlay) return show(net)
+  const ref = state.net
+  check(ref.ports === net.ports && ref.z0 === net.z0, tr('叠加需要相同端口数和参考阻抗','Match port count and reference impedance first'))
+  check(net.points.at(-1).f >= ref.points[0].f && net.points[0].f <= ref.points.at(-1).f,
+    tr('两组数据没有重叠频带','No overlapping frequencies'))
+  state.overlay = net
+  heading()
+  draw()
+}
+
+function clearReport() {
+  if ($('result')) html('result','')
+  state.lastReport = null
+  drawEcho = null
+  message('',true)
+  if (state.band) { state.band = null; draw() }
+}
+function report(obj, markup) {
+  state.lastReport = obj
+  html('result',markup)
+}
+function controls(text, form) {
+  html('work',hint(text)+'<div class="row">'+form+'</div><div id="result" aria-live="polite"></div>')
+  for (const e of all('#work input,#work select')) e.addEventListener('input',clearReport)
+}
+function asHz(id,net = state.net) {
+  const x = val(id)*1e6
+  const f = net.points[nearest(net,x)].f
+  return Math.abs(x-f) <= 1e-14*Math.max(1,f) ? f : x
+}
+function bandTab() {
+  const n = state.net
+  const center = n.points[state.index].f
+  const lesson = state.steps[0].origin === 'demo' && ['filter','fixture'].includes(state.steps[0].input)
+  const span = lesson ? 1e8 : (n.points.at(-1).f - n.points[0].f)*0.1
+  const two = n.ports === 2
+  controls(tr('仅检查频带内已采集的频点。图中浅色区域为检查范围。','Limits apply to acquired points inside the shaded band.'),
+    field(tr('起点','Start')+' · MHz','start',mhz(Math.max(n.points[0].f,center-span)))+
+    field(tr('终点','Stop')+' · MHz','stop',mhz(Math.min(n.points.at(-1).f,center+span)))+
+    field('S11 ≤ dB','rl',-10)+(two ? field('S21 ≥ dB','il',-2) : '')+button('run',tr('检查频带','Check band'),true))
+  const overview = inspect(n)
+  const execute = () => {
+    const r = screen(n, {startHz:asHz('start'),stopHz:asHz('stop'),s11MaxDb:val('rl'),s21MinDb:two ? val('il') : undefined})
+    state.band = [r.startHz,r.stopHz]
+    const margin = r.worstMarginDb
+    const rows = [[tr('采样判定','Samples'),r.pass ? '<span class="good">'+tr('通过','PASS')+'</span>' :
+      '<span class="bad">'+tr('超限','FAIL')+'</span>'],[tr('检查点数','Checked'),r.samples],
+      [tr('最小裕量','Min margin'),fmt(margin.value)+' dB @ '+hz(margin.f)],
+      [tr('全扫频最大奇异值','Sweep σ max'),fmt(overview.peakSigma.value,5)],
+      [tr('全扫频无源性超限点','σ > 1.000001'),overview.nonPassive]]
+    const bad = r.failing.length ? hint(tr('超限区间','Violations')+' · '+
+      r.failing.slice(0,10).map(v => hz(v.start)+' – '+hz(v.stop)).join(' / ')+(r.failing.length>10?' …':''))
+      +button('jump',tr('定位最低裕量','Go to worst margin')) : ''
+    report(r,pairSummary(rows)+bad)
+    if (bad) click('jump',() => setMarker(nearest(n,margin.f)))
+    draw()
+  }
+  click('run',execute)
+  execute()
+}
+
+function echoTab() {
+  controls(tr('等间距扫频的复带通包络。反射按往返路程计算，传输按单程计算。','Uniform grid, complex bandpass envelope. Reflection uses the round trip, transmission the one-way path.'),
+    choose(tr('通道','Trace'),'channel',channels.slice(0,state.net.ports**2).map(k => [k,k]))+
+    choose(tr('窗函数','Window'),'window',[['hann','Hann'],['rect',tr('矩形','Rectangular')]])+
+    field(tr('速度因子','Velocity factor'),'vf',0.66)+button('run',tr('计算回波','Compute'),true))
+  const execute = () => {
+    const j = channels.indexOf($('channel').value)
+    const vf = val('vf')
+    const win = $('window').value
+    const {amplitude,...r} = echo(state.net,j,win,state.net.points.length > 32768 ? 1 : 4)
+    const ratio = distance(1,vf,j===0||j===3)
+    const ns = x => x === null ? '—' : compact(x*1e9,6)+' ns'
+    report({...r, channel:channels[j], window:win, vf},pairSummary([
+      [tr('峰值时间','Peak time'),ns(r.peakSeconds)],
+      [tr('对应距离','Distance'),r.peakSeconds === null ? '—' : compact(r.peakSeconds*ratio,5)+' m'],
+      [tr('显示步长','Bin spacing'),ns(r.dt)],['1 / BW',ns(r.inverseSpan)],
+      [tr('周期','Period'),ns(r.period)]
+    ])+'<div class="canvas" id="echobox"><canvas id="echoPlot" aria-label="Echo"></canvas></div>'+
+      hint(tr('超出周期的回波会折返。补零仅细化显示，峰值也会受窗函数和多个反射的影响。',
+        'Delays wrap at the period. Zero padding only refines the display. Windows and overlapping returns affect peak positions.')))
+    const xs = amplitude.map((_,i) => i*r.dt*1e9)
+    drawEcho = () => frame($('echoPlot'),{x0:0,x1:xs.at(-1),low:0,high:r.peakAmplitude||1,unit:'ns',yUnit:'|h|'},
+      [{xs,ys:amplitude,color:ink[0],fill:true}],null)
+    drawEcho()
+  }
+  click('run',execute)
+  execute()
+}
+
+function partLabel(p) {
+  const [scaleBy,unit] = p.type === 'C' ? [1e12,'pF'] : [1e9,'nH']
+  return tr(p.branch === 'series' ? '串联' : '并联',p.branch)+' '+p.type+' '+compact(p.value*scaleBy,5)+' '+unit
+}
+const listing = parts => parts.length ? parts.map(partLabel).join(' → ') : tr('直连','Direct')
+function matchTab() {
+  if (state.net.ports !== 1) {
+    controls(tr('匹配设计需要单端口负载。可打开 .s1p 文件或载入天线等效负载。','Matching requires an S1P load. Open a file or try the antenna model.'),
+      button('sample',tr('载入天线示例','Load antenna'),true))
+    click('sample',() => example('load'))
+    return
+  }
+  controls(tr('从信号源到负载列出元件。按频带内标称值和容差组合的最差 S11 排序，Q 采用固定值。','Components run source to load. Ranked by worst in-band S11 over nominal and tolerance combinations at constant Q.'),
+    field(tr('设计频率','Target')+' · MHz','target',mhz(state.net.points[state.index].f))+
+    field(tr('半带宽','Half-band')+' · %','half',5)+field('Q','q',60)+
+    field(tr('容差','Tolerance')+' · ±%','tol',5)+button('run',tr('综合匹配网络','Synthesize'),true))
+  const execute = () => {
+    const r = design(state.net,asHz('target'),{bandPct:val('half'),q:val('q'),tolerance:val('tol')/100})
+    const best = r.rows[0]
+    state.band = [r.startHz,r.stopHz]
+    report(r,pairSummary([[tr('目标频率','Target'),hz(r.centerHz)],[tr('频点','Samples'),r.samples],
+      [tr('原始最差 S11','Original worst S11'),dbText(r.baseline.worstDb)],
+      [tr('最佳方案最差 S11','Best design, worst S11'),dbText(best.worstDb)]])+
+      asTable([tr('元件 · E12','Components · E12'),tr('中心 S11','Center S11'),tr('最差 S11','Worst S11'),
+        tr('最低负载功率占比','Min delivered power'),''],r.rows.slice(0,5).map((row,i) =>
+        [listing(row.parts),dbText(row.centerDb),dbText(row.worstDb),pct(row.minTransfer),
+          button('apply'+i,tr('应用','Apply'))]))+
+      hint(tr('展示前 5 组。理想解和完整排序见 JSON 导出。实际电路还需要检查自谐振、布线和寄生参数。',
+        'Top five shown. Export JSON for all designs and ideal values. Check self-resonance, layout and parasitics before fabrication.')))
+    r.rows.slice(0,5).forEach((row,i) => click('apply'+i,() => processed(applyMatch(state.net,row.parts,r.q),
+      listing(row.parts),{op:'match',parts:row.parts,q:r.q,centerHz:r.centerHz,tolerance:r.tolerance,bandPct:r.bandPct})))
+    draw()
+  }
+  click('run',execute)
+  if (state.demo === 'load') execute()
+}
+
+function calTab() {
+  const n = state.net, two = n.ports === 2
+  const upload = (label,id) => '<label>'+label+'<input type="file" accept=".s1p,.s2p,.ts" id="'+id+'"></label>'
+  const isOSL = state.demo === 'osl', isFixture = state.demo === 'fixture'
+  const exampleText = tr('示例已备好配套文件，点击即可还原。','The example includes the matching files. Apply to recover the DUT.')
+  controls(tr('参考面向被测件移动时填正值。延迟取单程时间，单位为 ps。','Positive delay moves the plane toward the DUT. Use one-way delays in ps.'),
+    field('Z₀ · Ω','ref',n.z0)+field(tr('端口 1','Port 1')+' · ps','leftDelay',0)+
+    (two ? field(tr('端口 2','Port 2')+' · ps','rightDelay',0) : '')+button('plane',tr('更新参考面','Apply reference'),true))
+  $('work').insertAdjacentHTML('beforeend','<h3>'+tr('夹具去嵌','Fixture removal')+'</h3>'+
+    hint(isFixture ? exampleText : tr('夹具文件按信号从左到右的方向提供。所有频点和参考阻抗必须一致。','Orient both fixtures left to right. Frequency grids and reference impedances must match.'))+
+    '<div class="row">'+(isFixture ? '' : upload(tr('左夹具','Left fixture'),'leftFile')+
+    (two ? upload(tr('右夹具 · 可选','Right · optional'),'rightFile') : ''))+
+    button('strip',tr('移除夹具','De-embed'),isFixture)+'</div>'+
+    (two ? '' : '<h3>'+tr('单端口 OSL 校准','One-port OSL calibration')+'</h3>'+
+    hint(isOSL ? exampleText : tr('请选择同一参考面上理想开路、短路和匹配负载的测量结果。','Provide measured responses of ideal standards at the same reference plane.'))+
+    '<div class="row">'+(isOSL ? '' : upload('Open','openFile')+upload('Short','shortFile')+upload('Load','loadFile'))+
+    button('osl',tr('校准','Calibrate'),isOSL)+'</div>'))
+  click('plane',() => {
+    const left = val('leftDelay')*1e-12, right = two ? val('rightDelay')*1e-12 : 0, z0 = val('ref')
+    processed(renormalize(extend(n,left,right),z0),tr('参考面变换','Reference change'),
+      {op:'extend_then_reference', leftSeconds:left, rightSeconds:right, z0})
+  })
+  const read = id => readLocal($(id).files[0])
+  click('strip',async () => {
+    const id = ++ticket
+    const fixtures = isFixture ? fixtureDemo() : {left:await read('leftFile'),
+      right:two && $('rightFile').files.length ? await read('rightFile') : undefined}
+    if (id === ticket) processed(deembed(n,fixtures.left,fixtures.right),tr('去嵌结果','De-embedded'),
+      {op:'deembed',left:isFixture ? 'fixture-left.s2p' : fixtures.left.name,
+        right:isFixture ? 'fixture-right.s2p' : fixtures.right?.name})
+  })
+  if (!two) click('osl',async () => {
+    const id = ++ticket
+    const standards = isOSL ? oslDemo() : {open:await read('openFile'),short:await read('shortFile'),load:await read('loadFile')}
+    if (id === ticket) processed(calibrate(n,standards.open,standards.short,standards.load),tr('OSL 校准结果','OSL corrected'),
+      {op:'osl',standards:['open','short','load'].map(k => isOSL ? 'osl-'+k+'.s1p' : standards[k].name)})
+  })
+}
+
+function filterTab() {
+  const spec = state.spec ?? filter().spec
+  controls(tr('Butterworth 梯形电路。带通使用几何中心频率，低通和高通使用截止频率。','Butterworth ladder. Use the geometric center for bandpass or the cutoff for lowpass and highpass.'),
+    choose(tr('类型','Type'),'kind',[['bandpass',tr('带通','Bandpass')],['lowpass',tr('低通','Lowpass')],['highpass',tr('高通','Highpass')]])+
+    field(tr('阶数','Order'),'order',spec.order,1)+field('f₀ · MHz','center',mhz(spec.center))+
+    field('BW · MHz','width',mhz(spec.width))+field('Z₀ · Ω','system',spec.z0)+
+    field('Q · L','ql',spec.qL)+field('Q · C','qc',spec.qC)+
+    choose(tr('损耗模型','Loss model'),'loss',[['q',tr('固定 Q','Fixed Q')],['esr',tr('固定 ESR','Fixed ESR')]])+
+    button('generate',tr('生成响应','Generate'),true))
+  $('kind').value = spec.kind
+  $('loss').value = spec.loss
+  const adjust = () => { $('width').disabled = $('kind').value !== 'bandpass' }
+  adjust()
+  listen('kind','change',adjust)
+  click('generate',() => {
+    const data = filter({kind:$('kind').value,order:val('order'),center:val('center')*1e6,
+      width:val('width')*1e6,z0:val('system'),qL:val('ql'),qC:val('qc'),loss:$('loss').value})
+    show(data.net,{origin:'design',tab:'filter',spec:data.spec,retain:true})
+    setMarker(nearest(data.net,data.spec.center))
+  })
+  if (!state.spec) return
+  const model = filter(spec)
+  const half = Math.min(0.1*spec.center,spec.width/6)
+  const lower = spec.kind === 'bandpass' ? spec.center-half : spec.center*(spec.kind === 'lowpass' ? 0.3 : 1.4)
+  const upper = spec.kind === 'bandpass' ? spec.center+half : spec.center*(spec.kind === 'lowpass' ? 0.7 : 1.8)
+  html('result','<div class="scheme">'+schematic(model)+'</div>'+
+    '<div class="row">'+button('downloadSvg',tr('电路图 SVG','Schematic SVG'))+button('downloadBom',tr('元件表 CSV','BOM CSV'))+
+    (spec.loss === 'esr' ? button('downloadSpice','ngspice · .cir',true) : '')+'</div>'+
+    hint(tr('电路图省略损耗电阻。选固定 ESR 并重新生成，可导出 ngspice 网表。电阻由 f₀ 处的 Q 换算。',
+      'Diagram omits loss resistors. Generate with fixed ESR for an ngspice deck. ESR is derived from Q at f₀.'))+
+    '<h3>'+tr('元件容差实验','Component tolerances')+'</h3>'+
+    hint(tr('独立均匀抽样，检查每次仿真的带内最大插损。','Independent uniform draws. Each trial checks the maximum in-band loss.'))+
+    '<div class="row">'+field('f₁ · MHz','f1',mhz(lower))+field('f₂ · MHz','f2',mhz(upper))+
+    field(tr('容差','Tolerance')+' · ±%','percent',5)+field(tr('次数','Trials'),'trials',200,1)+
+    field(tr('种子','Seed'),'seed',14,1)+field(tr('插损上限','Max loss')+' · dB','limit',2)+
+    button('testFilter',tr('运行实验','Simulate'))+'</div><div id="experiment"></div>')
+  for (const e of all('#result input')) listen(e.id,'input',() => { state.lastReport = null; html('experiment','') })
+  click('downloadSvg',() => download('wavebench.svg',schematic(model),'image/svg+xml'))
+  click('downloadBom',() => download('wavebench-bom.csv',bom(model),'text/csv'))
+  if (spec.loss === 'esr') click('downloadSpice',() => download('wavebench.cir',spice(model),'text/plain'))
+  click('testFilter',() => {
+    const params = [val('percent')/100,val('trials'),val('seed'),asHz('f1'),asHz('f2'),val('limit')]
+    const result = sensitivity(spec,...params)
+    state.lastReport = {spec, parts:model.parts, result}
+    html('experiment',pairSummary([[tr('通过次数','Passes'),result.passes+' / '+result.trials],
+      [tr('中位插损','Median'),dbText(result.median)],['P95',dbText(result.p95)],
+      [tr('最差插损','Worst'),dbText(result.worst.loss)+' @ '+hz(result.worst.freq)]]))
+  })
+}
+
+function renderTab() {
+  ticket++
+  clearReport()
+  press('[data-tab]',e => e.dataset.tab === state.tab)
+  draw()
+  try {
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab})[state.tab]()
+  } catch (err) { message(err.message,true) }
+}
+function modal(content) {
+  html('dialogContent',content)
+  $('modal').showModal()
+}
+function guide() {
+  modal('<h2>WaveBench · 014</h2>'+tr(
+    '<h3>从示例开始</h3><p>切换到天线示例，应用一组匹配元件，虚线保留原始响应。选择带夹具的滤波器，点击移除夹具后比较通带。</p>'+
+    '<h3>查看自己的数据</h3><p>拖入单个 .s1p、.s2p 或 .ts 文件。仅支持实数公共参考阻抗、完整矩阵的 S 参数。可用滑块、频率输入或点击曲线选取实测点。虚线仅供视觉比较。</p>'+
+    '<h3>读图边界</h3><p>幅值图通常截到 −100 dB，数字读数最低为 −300 dB。相邻相位变化超过 180° 会导致群时延混叠。分母奇异或数据不足时显示横线。载入新文件会清除撤销历史。</p>',
+    '<h3>Start with a model</h3><p>Choose the antenna, apply a matching network and compare the dashed original. Try the fixture example, then de-embed it.</p>'+
+    '<h3>Use a measurement</h3><p>Drop a single .s1p, .s2p or .ts file with full S data and a common real reference. Click a plot, edit the marker or move the slider to inspect a sample. Overlays are visual only.</p>'+
+    '<h3>Limits</h3><p>The plot normally clips below −100 dB. Numeric levels floor at −300 dB. Phase steps above 180° alias group delay. Undefined values use a dash. Opening a file clears undo history.</p>'))
+}
+function download(filename,content,type) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([content],{type}))
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href),5000)
+  $('modal').close()
+}
+function saveMenu() {
+  const net = state.net
+  modal('<h2>'+tr('导出当前结果','Export current sweep')+'</h2>'+
+    hint(tr('仅导出当前网络，省略虚线对比数据。JSON 包含原始文件名与处理步骤。','Only the current network is exported. JSON includes input names and processing history.'))+
+    '<button class="save" id="snp">Touchstone · RI (.s'+net.ports+'p)</button>'+
+    '<button class="save" id="csv">CSV · '+tr('逐点读数','Per-point results')+'</button>'+
+    '<button class="save" id="json">JSON · '+tr('分析摘要与当前实验','Analysis and current experiment')+'</button>')
+  click('snp',() => download('wavebench.s'+net.ports+'p',touchstone(net),'text/plain'))
+  click('csv',() => download('wavebench.csv',csv(net),'text/csv'))
+  click('json',() => download('wavebench.json',JSON.stringify({version:'1.0',name:title(),origin:state.origin,
+    steps:state.steps,analysis:inspect(net),tab:state.tab,spec:state.spec,experiment:state.lastReport},null,2),'application/json'))
+}
+
+listen('example','change',e => { if (e.target.value) example(e.target.value); e.target.value='' })
+click('language',() => { english = !english; refreshLabels(); heading(); renderTab() })
+click('help',guide)
+click('mobileHelp',guide)
+click('export',saveMenu)
+click('import',() => $('upload').click())
+click('compare',() => $('overlayFile').click())
+for (const id of ['upload','overlayFile']) listen(id,'change',protect(async e => {
+  const file = e.target.files[0]
+  e.target.value = ''
+  if (file) await loadLocal(file,id === 'overlayFile')
+},true))
+click('undo',() => {
+  ticket++
+  Object.assign(state,state.history.pop(),{overlay:null,port:0,mode:'mag'})
+  state.active = state.net.ports === 1 ? [0] : [0,1]
+  message()
+  heading()
+  renderTab()
+})
+document.querySelector('.close').onclick = () => $('modal').close()
+listen('slider','input',e => setMarker(+e.target.value))
+listen('freq','change',protect(() => setMarker(nearest(state.net,asHz('freq'))),true))
+listen('traces','click',e => {
+  const t = e.target.closest('[data-trace]')
+  if (!t) return
+  const j = +t.dataset.trace
+  if (!state.active.includes(j)) state.active.push(j)
+  else if (state.active.length > 1) state.active = state.active.filter(x => x !== j)
+  press('[data-trace]',b => state.active.includes(+b.dataset.trace))
+  draw()
+})
+for (const b of all('[data-mode]')) b.onclick = () => { state.mode=b.dataset.mode; heading(); draw() }
+for (const b of all('[data-port]')) b.onclick = () => { state.port=+b.dataset.port; heading(); draw() }
+for (const b of all('[data-tab]')) b.onclick = () => { state.tab=b.dataset.tab; renderTab() }
+for (const id of ['response','smith']) {
+  const move = e => {
+    if (!plotView || !smithView) return
+    const box = $(id).getBoundingClientRect()
+    const x = e.clientX-box.left, y = e.clientY-box.top
+    setMarker(id === 'smith' ? smithView.invert(x,y) : nearest(state.net,plotView.invert(x)))
+  }
+  listen(id,'pointerdown',e => { $(id).setPointerCapture(e.pointerId); move(e) })
+  listen(id,'pointermove',e => { if ($(id).hasPointerCapture(e.pointerId)) move(e) })
+}
+window.addEventListener('dragover',e => { e.preventDefault(); document.body.classList.add('drop') })
+window.addEventListener('dragleave',e => { if (!e.relatedTarget) document.body.classList.remove('drop') })
+window.addEventListener('drop',protect(async e => {
+  e.preventDefault()
+  document.body.classList.remove('drop')
+  check(e.dataTransfer.files.length === 1,tr('请一次拖入一个文件','Drop one file at a time'))
+  await loadLocal(e.dataTransfer.files[0])
+},true))
+const resizer = new ResizeObserver(() => { draw(); drawEcho?.() })
+for (const id of ['response','smith']) resizer.observe($(id).parentElement)
+refreshLabels()
+const firstDemo = location.hash.slice(1)
+example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
+</script>
+</body></html>

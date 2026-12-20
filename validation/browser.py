@@ -1,0 +1,182 @@
+"""Run offline UI tests with an explicitly selected Microsoft Edge binary."""
+import argparse
+import json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser()
+parser.add_argument("edge", type=Path, help="Absolute path to Microsoft Edge executable")
+parser.add_argument("--screens", type=Path)
+args = parser.parse_args()
+binary = args.edge.resolve(strict=True)
+if binary.name not in ("msedge.exe", "msedge", "Microsoft Edge", "microsoft-edge"):
+    raise ValueError("Specify Microsoft Edge explicitly")
+
+
+def smoke(browser):
+    page = browser.new_page(viewport={"width":1440, "height":1060}, accept_downloads=True)
+    errors = []
+    requests = []
+    page.on("pageerror", lambda ex: errors.append((page.viewport_size,ex.stack)))
+    page.on("request", lambda r: requests.append(r.url))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.set_default_timeout(5000)
+    page.goto((root / "docs" / "index.html").as_uri())
+    at = lambda selector: page.locator(selector)
+    text = lambda key: at("#" + key).inner_text()
+    click = lambda key: at("#" + key).click()
+    tab = lambda key: at('[data-tab="' + key + '"]').click()
+    choose = lambda key: at("#example").select_option(key)
+    fill = lambda key, v: at("#" + key).fill(str(v))
+    value = lambda key: at("#" + key).input_value()
+
+    def save(name):
+        if args.screens:
+            args.screens.mkdir(exist_ok=True, parents=True)
+            page.screenshot(path=args.screens / (name+".png"),full_page=True)
+
+    def download(key):
+        with page.expect_download() as capture:
+            click(key)
+        return Path(capture.value.path()).read_text(encoding="utf8")
+
+    def send(key, name):
+        at("#" + key).set_input_files(root / "examples" / name)
+        page.wait_for_timeout(120)
+
+    def layout():
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (text("name"),page.viewport_size)
+        for key in ["response","smith"]:
+            assert at("#"+key).evaluate("c=>c.width>100 && c.height>100 && c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0)")
+
+    assert "通过" in text("result")
+    assert "2.45 GHz" in text("name")
+    assert "-1.07" in text("values")
+    layout()
+    save("dashboard")
+    click("help")
+    at(".close").click()
+    before = at("#response").screenshot()
+    at("#response").click(position={"x":120,"y":120})
+    assert float(value("freq")) < 2200
+    assert at("#response").screenshot() != before
+    at("#smith").click(position={"x":120,"y":120})
+    at("#slider").press("Home")
+    assert value("freq") == "1550"
+    fill("freq",2450)
+    at("#freq").press("Enter")
+    for key in ["phase","delay","mag"]:
+        at('[data-mode="'+key+'"]').click()
+    at('[data-port="3"]').click()
+    assert "S22" in text("values")
+    at('[data-trace="3"]').click()
+    fill("il",-0.5)
+    assert not text("result").strip()
+    click("run")
+    assert "超限" in text("result")
+    click("jump")
+    assert float(value("freq")) == 2352.8
+    fill("stop",5000)
+    click("run")
+    assert "Band" in text("errors")
+    choose("load")
+    assert "E12" in text("result")
+    save("matching")
+    click("apply0")
+    assert "┄" in text("traces")
+    click("undo")
+    assert "天线" in text("name")
+    choose("cable")
+    assert "2.3767" in text("result")
+    save("echo")
+    fill("vf",2)
+    click("run")
+    assert "VF" in text("errors")
+    choose("fixture")
+    click("strip")
+    assert "-1.07" in text("values")
+    click("export")
+    report = json.loads(download("json"))
+    assert report["steps"][0]["input"] == "fixture"
+    assert report["steps"][1]["op"] == "deembed"
+    assert report["experiment"]["samples"] == 55
+    choose("osl")
+    click("osl")
+    assert "OSL" in text("name")
+    send("upload","fixture-raw.s2p")
+    tab("cal")
+    send("leftFile","fixture-left.s2p")
+    send("rightFile","fixture-right.s2p")
+    click("strip")
+    at("#name").filter(has_text="去嵌").wait_for()
+    assert "-1.07" in text("values")
+    send("upload","osl-raw.s1p")
+    tab("cal")
+    for key in ["open","short","load"]:
+        send(key+"File","osl-"+key+".s1p")
+    click("osl")
+    at("#name").filter(has_text="OSL").wait_for()
+    tab("cal")
+    fill("ref",75)
+    click("plane")
+    assert "75 Ω" in text("meta")
+    send("overlayFile","antenna.s1p")
+    assert "参考阻抗" in text("notice")
+    send("upload","filter.s2p")
+    send("overlayFile","fixture-raw.s2p")
+    assert "fixture-raw.s2p" in text("traces")
+    at(".overlay").click()
+    assert "fixture-raw" not in text("traces")
+    click("export")
+    assert len(download("csv").splitlines()) == 502
+    click("export")
+    assert json.loads(download("json"))["analysis"]["samples"] == 501
+    click("export")
+    assert "# Hz S RI R 50" in download("snp")
+    at("#upload").set_input_files({"name":"bad.s2p","mimeType":"text/plain","buffer":b"#\n1 0 0"})
+    at("#notice").wait_for(state="visible")
+    assert "filter.s2p" == text("name")
+    at("#upload").set_input_files({"name":"<svg onload=alert(1)>.s1p","mimeType":"text/plain","buffer":b"#\n1 1 0"})
+    page.wait_for_timeout(180)
+    assert at("#name svg").count() == 0 and "onload" in text("name")
+    assert "∞" in text("values")
+    choose("filter")
+    tab("filter")
+    at("#loss").select_option("esr")
+    click("generate")
+    click("testFilter")
+    assert "/ 200" in text("experiment")
+    assert "RL1" in download("downloadSpice")
+    assert len(download("downloadBom").splitlines()) == 7
+    assert download("downloadSvg").startswith("<svg")
+    save("circuit")
+    click("language")
+    assert "Filter design" in text("tabs")
+    choose("filter")
+    assert "PASS" in text("result")
+    save("english")
+    for width in (320,390,768,1024,1366):
+        page.set_viewport_size({"width":width,"height":850})
+        page.wait_for_timeout(120)
+        for key in ("band","filter","cal","echo","match"):
+            tab(key)
+            layout()
+        choose("load")
+        layout()
+        choose("filter")
+        if width == 390:
+            save("mobile")
+    assert not errors, errors
+    assert len(requests) == 1 and requests[0].startswith("file:"), requests
+    page.close()
+    print("Edge UI passed: 5 widths, 5 tabs, 5 models, file import, OSL, fixtures, 6 exports, no network")
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=str(binary), headless=True)
+    print("Microsoft Edge", browser.version)
+    try:
+        smoke(browser)
+    finally:
+        browser.close()

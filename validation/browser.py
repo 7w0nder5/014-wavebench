@@ -93,9 +93,16 @@ def smoke(browser):
     fill("vf",2)
     click("run")
     assert "VF" in text("errors")
+    choose("coil")
+    assert "3.3 nH" in text("result") and "120 RMS" in text("result")
+    assert len(download("saveFit").splitlines()) == 303
+    fill("split",6400)
+    click("fit")
+    assert "holdout" in text("errors") and "┄" not in text("traces")
     choose("fixture")
-    click("strip")
+    click("quick")
     assert "-1.07" in text("values")
+    assert "+1.56 dB" in text("difference")
     click("export")
     report = json.loads(download("json"))
     assert report["steps"][0]["input"] == "fixture"
@@ -159,7 +166,7 @@ def smoke(browser):
     for width in (320,390,768,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         page.wait_for_timeout(120)
-        for key in ("band","filter","cal","echo","match"):
+        for key in ("band","filter","cal","echo","match","extract"):
             tab(key)
             layout()
         choose("load")
@@ -170,7 +177,7 @@ def smoke(browser):
     assert not errors, errors
     assert len(requests) == 1 and requests[0].startswith("file:"), requests
     page.close()
-    print("Edge UI passed: 5 widths, 5 tabs, 5 models, file import, OSL, fixtures, 6 exports, no network")
+    print("Edge UI passed: 5 widths, 6 tabs, 6 models, file import, OSL, fixtures, 7 downloads, no network")
 
 
 with sync_playwright() as pw:

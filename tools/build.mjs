@@ -5,7 +5,7 @@ import { Script } from 'node:vm'
 // unique declarations. Reject syntax outside the bundle's intentionally small scope.
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8').replaceAll('\r\n','\n')
 const names = ['src/complex','src/network','src/touchstone','src/measure','src/time',
-  'src/match','src/lab','src/circuit','web/plots','web/app']
+  'src/match','src/lab','src/circuit','src/extract','web/plots','web/app']
 const source = names.map(name => {
   const body = read(name+'.mjs')
     .replace(/^import \{ [\w, ]+ \} from '[^']+'\n/gm,'')

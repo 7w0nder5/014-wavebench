@@ -31,6 +31,7 @@ node --test
 node tools/soak.mjs --batches 12
 python -m pip install -r validation/requirements.txt
 python validation/reference.py
+python validation/inductor.py
 python validation/spice.py /path/to/ngspice
 ```
 
@@ -41,7 +42,7 @@ python validation/browser.py "C:\Program Files (x86)\Microsoft\Edge\Application\
 python validation/large.py "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ```
 
-Edge 159.0.4402.72 回归覆盖 320、390、768、1,024、1,366 像素宽度及 1,440 像素初始视图。测试检查中英文切换、五种模型、文件导入、校准和去嵌、撤销、频标、六种下载以及运行期间没有发出网络请求。
+Edge 159.0.4402.72 回归覆盖 320、390、768、1,024、1,366 像素宽度及 1,440 像素初始视图。测试检查中英文切换、六种模型、文件导入、校准和去嵌、撤销、频标、七种下载以及运行期间没有发出网络请求。
 
 [大文件测试记录](../validation/large.json) 使用每份 100,001 个频点的合成数据。计时包含本机无头浏览器和自动化操作。频标更新只统计 30 次同步事件处理，不含屏幕合成或刷新，不代表帧率或其他机器的性能。
 

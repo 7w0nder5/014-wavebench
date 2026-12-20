@@ -32,6 +32,7 @@
       <select id="example" aria-label="示例 / Examples"></select>
     </div>
   </div>
+  <div id="lesson" hidden></div>
   <div id="notice" role="status" hidden></div>
   <div class="plots">
     <section class="panel graph">
@@ -61,6 +62,7 @@
       </label>
       <div id="values"></div>
     </div>
+    <div id="difference" hidden></div>
     <div class="range"><span id="lo"></span><input type="range" min="0" step="1" id="slider" aria-label="移动频标 / Move marker"><span id="hi"></span></div>
   </section>
   <section class="panel lab">
@@ -70,6 +72,7 @@
       <button data-tab="echo" data-en="Time domain">时域回波</button>
       <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
       <button data-tab="filter" data-en="Filter design">滤波器设计</button>
+      <button data-tab="extract" data-en="Inductor fit">电感建模</button>
     </nav>
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>

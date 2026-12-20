@@ -84,6 +84,11 @@ input[type=file]{font-size:12px}
 .bad,.note{color:var(--red)}
 #notice,#errors{padding:10px 16px;margin:0 0 14px;background:#1f2c33;border:1px solid var(--edge);border-radius:8px;overflow-wrap:anywhere}
 #errors{color:var(--red);margin:0 22px 18px}
+#lesson{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:13px 18px;background:#0f2727;border:1px solid #234e49;border-radius:10px;margin:0 0 14px}
+#lesson strong{color:var(--green);margin-right:12px}
+#lesson span{font-size:13px;color:#c3d9d7}
+#difference{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font:13px/1.6 var(--mono);margin-top:9px;border-top:1px solid var(--edge);padding-top:8px;color:var(--muted)}
+#difference b{color:var(--ink)}
 .table{overflow:auto}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
 td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--edge)}
@@ -153,6 +158,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
       <select id="example" aria-label="示例 / Examples"></select>
     </div>
   </div>
+  <div id="lesson" hidden></div>
   <div id="notice" role="status" hidden></div>
   <div class="plots">
     <section class="panel graph">
@@ -182,6 +188,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
       </label>
       <div id="values"></div>
     </div>
+    <div id="difference" hidden></div>
     <div class="range"><span id="lo"></span><input type="range" min="0" step="1" id="slider" aria-label="移动频标 / Move marker"><span id="hi"></span></div>
   </section>
   <section class="panel lab">
@@ -191,6 +198,7 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
       <button data-tab="echo" data-en="Time domain">时域回波</button>
       <button data-tab="cal" data-en="Calibration">校准与去嵌</button>
       <button data-tab="filter" data-en="Filter design">滤波器设计</button>
+      <button data-tab="extract" data-en="Inductor fit">电感建模</button>
     </nav>
     <div id="work"></div>
     <div id="errors" role="alert" hidden></div>
@@ -1029,6 +1037,125 @@ function schematic(model) {
     '<g text-anchor="middle" font-family="Consolas, monospace" font-size="14">'+labels.join('')+'</g></svg>'
 }
 
+// src/extract
+
+// Convert using the original real reference, then project off-diagonal
+// admittances onto a reciprocal pi network. Retain the full S matrix for scoring.
+function branches([a,c,b,d], z0) {
+  const bc = mul(b,c)
+  const det = sub(mul(add(one,a),add(one,d)),bc)
+  check(abs(det) > 1e-10,'I + S is ill-conditioned')
+  const h = scale(div(one,det),1/z0)
+  const bridge = mul(add(b,c),h)
+  const terminal = (x,y) => sub(mul(add(mul(sub(one,x),add(one,y)),bc),h),bridge)
+  return {bridge, input:terminal(a,d), output:terminal(d,a)}
+}
+
+function piModel(f, z0, {R,L,Cp,C1,C2}) {
+  const w = tau*f
+  const through = add(div(one,[R,w*L]),[0,w*Cp])
+  return connect(shunt([0,w*C1],z0),
+    connect(series(div(one,through),z0),shunt([0,w*C2],z0)))
+}
+
+function coilDemo() {
+  // Deliberately include weak frequency-dependent series loss so the holdout
+  // is not a perfect match to a constant R fit.
+  return sweep('Inductor · π', 0.4e9, 6.4e9, 301, 2, 50, f =>
+    piModel(f,50,{R:1.6 + 0.025*Math.sqrt(f/1e9), L:3.3e-9,Cp:0.12e-12,C1:0.045e-12,C2:0.07e-12}))
+}
+
+const mean = xs => xs.reduce((a,b) => a+b,0)/xs.length
+// Variable projection: u=w/w0, q=w0 L/R. At fixed q the unknowns G=1/R
+// and B=w0 Cp are linear in Ybridge = G/(1+jqu) + juB.
+function fitBridge(train, allowCap) {
+  const w0 = train.at(-1).w
+  check(1 - train[0].w/w0 > 1e-6, 'Frequency span too narrow')
+  const sample = train.map(p => ({u:p.w/w0,re:p.bridge[0],im:p.bridge[1]}))
+  function evaluate(logQ) {
+    const q = 10**logQ
+    let aa=0, ab=0, bb=0, ay=0, by=0
+    for (const {u,re,im} of sample) {
+      const a = 1/(1+(q*u)**2), b = -q*u*a
+      aa += a*a+b*b
+      ab += b*u
+      bb += u*u
+      ay += a*re+b*im
+      by += u*im
+    }
+    const det = aa*bb-ab*ab
+    if (!(det > 1e-14*aa*bb)) return {error:Infinity}
+    const B = allowCap ? Math.max(0,(aa*by-ab*ay)/det) : 0
+    const G = (ay-ab*B)/aa
+    if (!(G > 0)) return {error:Infinity}
+    let error = 0
+    for (const {u,re,im} of sample) {
+      const real = G/(1+(q*u)**2)
+      error += (real-re)**2+(u*(B-q*real)-im)**2
+    }
+    return {error,R:1/G,L:q/(G*w0),Cp:B/w0}
+  }
+  let best = -1, min = Infinity
+  for (let i=0; i<=90; i++) {
+    const {error} = evaluate(-4+i/10)
+    if (error < min) { best=i; min=error }
+  }
+  check(best > 0 && best < 90, 'No interior RL fit. Check the selected frequency range')
+  let left = -4+(best-1)/10, right = -4+(best+1)/10
+  for (let i=0; i<72; i++) {
+    const step = (right-left)/3
+    if (evaluate(left+step).error < evaluate(right-step).error) right -= step
+    else left += step
+  }
+  const {R,L,Cp} = evaluate((left+right)/2)
+  return {R,L,Cp}
+}
+
+function errors(data, prediction, begin, end) {
+  let sum = 0, worst = -1, worstHz, term
+  for (let i=begin; i<end; i++) {
+    for (let j=0; j<4; j++) {
+      const err = abs(sub(data.points[i].s[j],prediction.points[i].s[j]))
+      sum += err*err
+      if (err > worst) {
+        worst = err
+        worstHz = data.points[i].f
+        term = ['S11','S21','S12','S22'][j]
+      }
+    }
+  }
+  return {points:end-begin, firstHz:data.points[begin].f, lastHz:data.points[end-1].f,
+    rms:Math.sqrt(sum/(4*(end-begin))), worst, worstHz, term}
+}
+
+function extractCoil(net, lastFitHz) {
+  check(net.ports === 2 && net.points[0].f > 0,'Expected a positive-frequency S2P sweep')
+  const cut = net.points.findIndex(p => p.f > lastFitHz)
+  check(Number.isFinite(lastFitHz) && cut >= 3 && cut <= net.points.length-2,
+    'Select at least 3 fitting points and leave at least 2 holdout points')
+  const train = net.points.slice(0,cut).map(({f,s}) => {
+    const p = branches(s,net.z0)
+    check(p.bridge[0] > 1e-12,'Series branch conductance must be positive')
+    return {...p,w:tau*f}
+  })
+  check(mean(train.map(p => p.bridge[1])) < 0, 'Restrict the fit to the inductive region')
+  const {R,L,Cp} = fitBridge(train,true)
+  // Fit the imaginary admittance line through the origin at each terminal.
+  const fitSlope = fn => mean(train.map(p => p.w*fn(p))) / mean(train.map(p => p.w**2))
+  const C1 = fitSlope(p => p.input[1])
+  const C2 = fitSlope(p => p.output[1])
+  const parameters = {R,L,Cp,C1,C2}
+  check(Object.values(parameters).every(Number.isFinite),'Nonfinite pi parameters')
+  check(Math.min(Cp,C1,C2) >= -1e-21,'Negative capacitance. Verify the topology and reference plane')
+  for (const k of ['Cp','C1','C2']) parameters[k] = Math.max(0,parameters[k])
+  const baseline = {...fitBridge(train,false),C1:0,C2:0}
+  const predict = params => transform(net, (_,f) => piModel(f,net.z0,params))
+  const model = predict(parameters)
+  const simple = predict(baseline)
+  const metrics = n => ({fit:errors(net,n,0,cut),holdout:errors(net,n,cut,net.points.length)})
+  return {model,report:{lastFitHz,parameters,baseline,pi:metrics(model),rl:metrics(simple)}}
+}
+
 // web/plots
 
 const ink = ['#62e4c2','#ffb672','#b296fc','#83baff']
@@ -1340,6 +1467,7 @@ const demos = {
   filter:['2.45 GHz 带通滤波器','2.45 GHz bandpass filter',() => filter().net,'band'],
   load:['天线等效负载','Antenna equivalent',loadDemo,'match'],
   cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
+  coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
@@ -1365,6 +1493,22 @@ function heading() {
   }[origin]
   write('source',source+'   /   S'+net.ports+'P')
   write('name',title())
+  const lesson = state.demo === 'fixture' || state.demo === 'osl'
+  $('lesson').hidden = !lesson
+  if (lesson) {
+    const fx = state.demo === 'fixture'
+    const question = fx ? tr('夹具引入了多少损耗？','How much loss comes from the fixtures?') :
+      tr('校准如何改变阻抗？','How does calibration change impedance?')
+    const action = fx ? tr('移除夹具','De-embed') : tr('应用 OSL 校准','Apply OSL')
+    html('lesson','<div><strong>'+question+'</strong><span>'+
+      tr('处理后，虚线保留原始曲线。','The dashed line preserves the original sweep.')+'</span></div>'+
+      button('quick',action,true))
+    click('quick',() => {
+      state.tab = 'cal'
+      renderTab()
+      $(fx ? 'strip' : 'osl').click()
+    },true)
+  }
   write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
     compact(net.z0,6)+' Ω'].join('   ·   '))
   $('undo').disabled = !state.history.length
@@ -1409,6 +1553,17 @@ function draw(markerOnly = false) {
     ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
   html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
     v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+  $('difference').hidden = !state.overlay
+  if (state.overlay) {
+    const p = state.overlay.points[nearest(state.overlay,f)]
+    const compare = j => {
+      const before = level(p.s[j]), after = level(s[j])
+      const delta = before <= -300 || after <= -300 ? '—' : ((after-before > 0 ? '+' : '') + fmt(after-before)+' dB')
+      return '<span>'+channels[j]+' &nbsp;'+dbText(before)+' → '+dbText(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
+    }
+    html('difference',p.f !== f ? tr('对比数据在此频率没有采样点，不计算差值。','No overlay sample here. No interpolation.') :
+      '<span>'+tr('虚线 → 实线','Overlay → Current')+'</span>'+compare(port)+(net.ports===2 ? compare(port?2:1) : ''))
+  }
 }
 function setMarker(index) {
   state.index = index
@@ -1668,13 +1823,60 @@ function filterTab() {
   })
 }
 
+function extractTab() {
+  const net = state.net
+  if (net.ports !== 2 || net.points.length < 5) {
+    controls(tr('请提供已去嵌的双端口电感扫频，至少五个频点。','Use at least five de-embedded two-port inductor samples.'),
+      button('coil',tr('载入电感示例','Try an inductor'),true))
+    click('coil',() => example('coil'))
+    return
+  }
+  const cut = Math.max(2,Math.floor(net.points.length*0.6)-1)
+  const split = state.demo === 'coil' ? 4e9 : net.points[cut].f
+  controls(tr('仅适用于已去嵌的双端口电感。用低频段拟合，把更高频点留作检验。实线保留输入数据，虚线显示 π 模型。',
+    'For a de-embedded two-port inductor. Fit the lower band, then score unseen higher frequencies. The dashed trace is the π model.'),
+    field(tr('拟合上限','Fit through')+' · MHz','split',mhz(split))+button('fit',tr('提取等效参数','Fit circuit'),true))
+  let current = null
+  const discard = () => {
+    if (current && state.overlay === current) {
+      state.overlay = null
+      heading()
+      draw()
+    }
+  }
+  listen('split','input',discard)
+  const execute = () => {
+    const {model,report:r} = extractCoil(net,asHz('split'))
+    const {R,L,Cp,C1,C2} = r.parameters
+    current = {...model,name:tr('π 模型','π model')}
+    state.overlay = current
+    state.band = [r.pi.fit.firstHz,r.pi.fit.lastHz]
+    const fit = tr('拟合段','Fit')+' · '+r.pi.fit.points
+    const hold = tr('检验段','Holdout')+' · '+r.pi.holdout.points
+    const row = (name,m) => [name,compact(m.fit.rms,5),compact(m.holdout.rms,5),
+      m.holdout.term+' · '+compact(m.holdout.worst,5)+' @ '+hz(m.holdout.worstHz)]
+    report(r,pairSummary([['R',compact(R,5)+' Ω'],['L',compact(L*1e9,5)+' nH'],['Cₚ',compact(Cp*1e15,5)+' fF'],
+      ['C₁',compact(C1*1e15,5)+' fF'],['C₂',compact(C2*1e15,5)+' fF']])+
+      asTable([tr('等效电路','Circuit'),fit+' RMS',hold+' RMS',tr('检验段最大 |ΔS|','Worst holdout |ΔS|')],
+        [row('R + L',r.rl),row('π · (R + L) ∥ Cₚ',r.pi)])+
+      hint(tr('RMS 对四个复数 S 参数同时计分。C₁、C₂ 分别从输入、输出端接地。若检验误差偏大，应重新检查参考面与电路假设。',
+        'RMS includes all four complex terms. C₁ and C₂ shunt the two terminals. Large holdout errors warrant a reference-plane and topology check.'))+
+      button('saveFit',tr('导出预测 .s2p','Export predicted .s2p')))
+    click('saveFit',() => download('pi-model.s2p',touchstone(current),'text/plain'))
+    heading()
+    draw()
+  }
+  click('fit',execute)
+  if (state.demo === 'coil') execute()
+}
+
 function renderTab() {
   ticket++
   clearReport()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {

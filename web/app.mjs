@@ -6,6 +6,7 @@ import { echo, distance } from '../src/time.mjs'
 import { applyMatch, design } from '../src/match.mjs'
 import { filter, loadDemo, fixtureDemo, cableDemo, oslDemo, sensitivity } from '../src/lab.mjs'
 import { bom, spice, schematic } from '../src/circuit.mjs'
+import { coilDemo, extractCoil } from '../src/extract.mjs'
 import { compact, frequency, ink, frame, responsePlot, smithPlot } from './plots.mjs'
 
 const $ = id => document.getElementById(id)
@@ -54,6 +55,7 @@ const demos = {
   filter:['2.45 GHz 带通滤波器','2.45 GHz bandpass filter',() => filter().net,'band'],
   load:['天线等效负载','Antenna equivalent',loadDemo,'match'],
   cable:['电缆双回波','Two cable echoes',cableDemo,'echo'],
+  coil:['电感与寄生电容','Inductor parasitics',coilDemo,'extract'],
   fixture:['带夹具的滤波器','Filter with fixtures',() => fixtureDemo().raw,'cal'],
   osl:['单端口校准','One-port calibration',() => oslDemo().raw,'cal']
 }
@@ -79,6 +81,22 @@ function heading() {
   }[origin]
   write('source',source+'   /   S'+net.ports+'P')
   write('name',title())
+  const lesson = state.demo === 'fixture' || state.demo === 'osl'
+  $('lesson').hidden = !lesson
+  if (lesson) {
+    const fx = state.demo === 'fixture'
+    const question = fx ? tr('夹具引入了多少损耗？','How much loss comes from the fixtures?') :
+      tr('校准如何改变阻抗？','How does calibration change impedance?')
+    const action = fx ? tr('移除夹具','De-embed') : tr('应用 OSL 校准','Apply OSL')
+    html('lesson','<div><strong>'+question+'</strong><span>'+
+      tr('处理后，虚线保留原始曲线。','The dashed line preserves the original sweep.')+'</span></div>'+
+      button('quick',action,true))
+    click('quick',() => {
+      state.tab = 'cal'
+      renderTab()
+      $(fx ? 'strip' : 'osl').click()
+    },true)
+  }
   write('meta',[hz(net.points[0].f)+' – '+hz(net.points.at(-1).f),net.points.length+tr(' 个频点',' points'),
     compact(net.z0,6)+' Ω'].join('   ·   '))
   $('undo').disabled = !state.history.length
@@ -123,6 +141,17 @@ function draw(markerOnly = false) {
     ['Z'+(port ? '₂' : '₁'), textZ(z)+' Ω'])
   html('values',cols.map(([k,v]) => '<div><span class="label">'+k+'</span><div class="value">'+
     v.replace(/ (dB|Ω)$/, ' <small>$1</small>')+'</div></div>').join(''))
+  $('difference').hidden = !state.overlay
+  if (state.overlay) {
+    const p = state.overlay.points[nearest(state.overlay,f)]
+    const compare = j => {
+      const before = level(p.s[j]), after = level(s[j])
+      const delta = before <= -300 || after <= -300 ? '—' : ((after-before > 0 ? '+' : '') + fmt(after-before)+' dB')
+      return '<span>'+channels[j]+' &nbsp;'+dbText(before)+' → '+dbText(after)+' &nbsp;<b>Δ '+delta+'</b></span>'
+    }
+    html('difference',p.f !== f ? tr('对比数据在此频率没有采样点，不计算差值。','No overlay sample here. No interpolation.') :
+      '<span>'+tr('虚线 → 实线','Overlay → Current')+'</span>'+compare(port)+(net.ports===2 ? compare(port?2:1) : ''))
+  }
 }
 function setMarker(index) {
   state.index = index
@@ -382,13 +411,60 @@ function filterTab() {
   })
 }
 
+function extractTab() {
+  const net = state.net
+  if (net.ports !== 2 || net.points.length < 5) {
+    controls(tr('请提供已去嵌的双端口电感扫频，至少五个频点。','Use at least five de-embedded two-port inductor samples.'),
+      button('coil',tr('载入电感示例','Try an inductor'),true))
+    click('coil',() => example('coil'))
+    return
+  }
+  const cut = Math.max(2,Math.floor(net.points.length*0.6)-1)
+  const split = state.demo === 'coil' ? 4e9 : net.points[cut].f
+  controls(tr('仅适用于已去嵌的双端口电感。用低频段拟合，把更高频点留作检验。实线保留输入数据，虚线显示 π 模型。',
+    'For a de-embedded two-port inductor. Fit the lower band, then score unseen higher frequencies. The dashed trace is the π model.'),
+    field(tr('拟合上限','Fit through')+' · MHz','split',mhz(split))+button('fit',tr('提取等效参数','Fit circuit'),true))
+  let current = null
+  const discard = () => {
+    if (current && state.overlay === current) {
+      state.overlay = null
+      heading()
+      draw()
+    }
+  }
+  listen('split','input',discard)
+  const execute = () => {
+    const {model,report:r} = extractCoil(net,asHz('split'))
+    const {R,L,Cp,C1,C2} = r.parameters
+    current = {...model,name:tr('π 模型','π model')}
+    state.overlay = current
+    state.band = [r.pi.fit.firstHz,r.pi.fit.lastHz]
+    const fit = tr('拟合段','Fit')+' · '+r.pi.fit.points
+    const hold = tr('检验段','Holdout')+' · '+r.pi.holdout.points
+    const row = (name,m) => [name,compact(m.fit.rms,5),compact(m.holdout.rms,5),
+      m.holdout.term+' · '+compact(m.holdout.worst,5)+' @ '+hz(m.holdout.worstHz)]
+    report(r,pairSummary([['R',compact(R,5)+' Ω'],['L',compact(L*1e9,5)+' nH'],['Cₚ',compact(Cp*1e15,5)+' fF'],
+      ['C₁',compact(C1*1e15,5)+' fF'],['C₂',compact(C2*1e15,5)+' fF']])+
+      asTable([tr('等效电路','Circuit'),fit+' RMS',hold+' RMS',tr('检验段最大 |ΔS|','Worst holdout |ΔS|')],
+        [row('R + L',r.rl),row('π · (R + L) ∥ Cₚ',r.pi)])+
+      hint(tr('RMS 对四个复数 S 参数同时计分。C₁、C₂ 分别从输入、输出端接地。若检验误差偏大，应重新检查参考面与电路假设。',
+        'RMS includes all four complex terms. C₁ and C₂ shunt the two terminals. Large holdout errors warrant a reference-plane and topology check.'))+
+      button('saveFit',tr('导出预测 .s2p','Export predicted .s2p')))
+    click('saveFit',() => download('pi-model.s2p',touchstone(current),'text/plain'))
+    heading()
+    draw()
+  }
+  click('fit',execute)
+  if (state.demo === 'coil') execute()
+}
+
 function renderTab() {
   ticket++
   clearReport()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
-    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab})[state.tab]()
+    ;({band:bandTab,match:matchTab,echo:echoTab,cal:calTab,filter:filterTab,extract:extractTab})[state.tab]()
   } catch (err) { message(err.message,true) }
 }
 function modal(content) {

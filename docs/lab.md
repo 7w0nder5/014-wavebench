@@ -65,3 +65,19 @@ node cli.mjs simulate bandpass 3 2.45e9 600e6 50 90 250 0.05 2000 14 2.35e9 2.55
 ```
 
 种子 14，独立均匀 ±5% 偏差。2,000 次固定 Q 仿真中 1,932 次满足最大插损 2 dB。带内最大插损的中位数为 1.355 dB，95 分位数为 1.942 dB。实际生产中的批次相关性和寄生参数并未建模，不能据此推断量产良率。
+
+## 6　1 nH 电感为什么随频率变化
+
+打开[电感建模示例](https://7w0nder5.github.io/014-wavebench/#coil)。图中的实线是模型生成的扫频数据，串联电阻随频率缓慢增加。用前 181 点拟合固定电阻模型，后 120 点只用于检验。即使大部分曲线肉眼看起来重合，复数 RMS 仍有约 2.83 × 10⁻⁴。
+
+```sh
+node cli.mjs extract examples/coil.s2p 4e9
+node cli.mjs predict examples/coil.s2p 4e9 > predicted.s2p
+python validation/inductor.py
+```
+
+最后一个命令另读 scikit-rf 2.3.0 中的 [ind.s2p](https://github.com/scikit-rf/scikit-rf/blob/master/skrf/data/ind.s2p)。对这一对称双端口，若只计算 −1/Y21 的虚部再除以角频率，表观电感从 1 GHz 的 1.0002 nH 变化到 10 GHz 的 1.0409 nH。
+
+把前 6 点用于参数提取，后 4 点保留。π 模型的桥接支路由 4 Ω 和 1 nH 串联，再与约 10 fF 并联。输入、输出各有约 25 fF 对地电容。7–10 GHz 上，纯串联 RL 的四项复数 S 参数均方根误差为 0.0728，π 模型为 4.47 × 10⁻¹⁰。
+
+[独立 SciPy 对照](../validation/inductor.json)用另一种优化算法复算。外部样本只有十个点，且数据与此拓扑高度一致。该实验验证了参数提取和留出检查，不能推出任意实物电感都满足同一拓扑或精度。

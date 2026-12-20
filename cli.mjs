@@ -8,10 +8,12 @@ import { echo, distance } from './src/time.mjs'
 import { applyMatch, design } from './src/match.mjs'
 import { filter, sensitivity } from './src/lab.mjs'
 import { bom, spice, schematic } from './src/circuit.mjs'
+import { extractCoil } from './src/extract.mjs'
 
 const help = [
   'WaveBench 014 · frequency in Hz, delay in seconds, tolerance as a fraction',
   'node cli.mjs inspect FILE',
+  'node cli.mjs extract|predict INDUCTOR_S2P LAST_FIT_HZ',
   'node cli.mjs csv FILE',
   'node cli.mjs check FILE START STOP MAX_S11_DB [MIN_S21_DB]',
   'node cli.mjs echo FILE S11|S21|S12|S22 VF',
@@ -42,6 +44,12 @@ function run([op,...args]) {
   const num = i => numberToken(args[i])
   switch (op) {
     case 'inspect': count(1); return inspect(input())
+    case 'extract':
+    case 'predict': {
+      count(2)
+      const fit = extractCoil(input(),num(1))
+      return op === 'predict' ? touchstone(fit.model) : fit.report
+    }
     case 'csv': count(1); return csv(input())
     case 'check': {
       count(4,5)

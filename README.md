@@ -1,4 +1,4 @@
-# WaveBench · 014
+# WaveBench · 射频网络测量与校准 · 014
 
 **三个标准件都校准得几乎完美，第四件为什么偏了这么多？** 试着把同一组开路、短路、负载读数分别配上理想定义和含寄生参数的定义。两次拟合残差都接近零，独立核查件的全带反射误差 RMS 却从 **0.19219** 降到了 **0.000741**。
 
@@ -7,6 +7,12 @@
 [![独立核查误差和拟合件误差共用频标，点击最差频点可以跳转](docs/standards.png)](https://7w0nder5.github.io/014-wavebench/#kit)
 
 切到「建模四件」，再加入一只偏移短路件。这个仿真实验中，橙色核查曲线在 2.306 GHz 达到峰值。点击频率，再选「校准并分析不确定度」，就能看出哪些读数和标准定义对该点影响最大。[公开数据回放](docs/standards.md#公开数据回放) · [实验手册](docs/lab.md) · [独立验证](docs/validation.md)
+
+## 如何判断校准有没有改善？
+
+先固定独立核查件，比较三件拟合残差与核查曲线。再把第四件加入拟合，观察核查误差峰值与 2.45 GHz 工作点是否重合。切换定义时保持原始读数不变。
+
+[标准定义](examples/kit/standards.json) · [复数 QR 求解](src/oneport.mjs) · [校准测试](tests/oneport.test.mjs) · [独立验证](docs/validation.md)
 
 ## 第一次使用
 
@@ -88,3 +94,8 @@ node tools/build.mjs
 ```
 
 核心计算在 `src/`，界面在 `web/`。修改源码后重新构建单文件页面。测试会检查版本库中的页面与源码是否一致。
+
+
+---
+
+[全部项目](https://github.com/7w0nder5)　·　[持续集成](https://github.com/7w0nder5/014-wavebench/actions)

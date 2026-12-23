@@ -1,4 +1,4 @@
-# WaveBench · 014
+# WaveBench · RF network measurements · 014
 
 **Can three standards fit perfectly and still give a poor calibration?** On identical synthetic readings, replace ideal open, short and load definitions with frequency-dependent models. Both three-standard fits have near-zero residuals. The independent check RMS falls from **0.19219** to **0.000741**.
 
@@ -23,6 +23,12 @@ Choose **Nonideal standards** and switch between **Ideal three**, **Defined thre
 - [Fit an inductor π network](https://7w0nder5.github.io/014-wavebench/#coil) to a low-frequency interval. Compare its unseen-band error with a two-element RL model.
 
 ![Ladder circuit and tolerance experiment](docs/circuit.png)
+
+## Keep one standard out of the fit
+
+Keep the check device out of the fit and compare its error with the residual on the three standards. Add the offset short, then compare the worst frequency with 2.45 GHz. Hold the readings fixed across definitions.
+
+[Standards](examples/kit/standards.json) · [Complex QR](src/oneport.mjs) · [Calibration tests](tests/oneport.test.mjs) · [Validation](docs/validation.md)
 
 ## What changes if the fixtures are uncertain?
 
@@ -59,3 +65,8 @@ In a shell that expands file globs, reproduce the whole-sweep bootstrap with `no
 Exit 1 means sampled limits failed. Exit 2 means invalid input or a computation error. JSON reports can include input filenames. Review before sharing.
 
 The project ships synthetic sweeps and separate reproduction scripts for public scikit-rf data. The 36-circuit ngspice comparison checks the fixed-ESR model. Hardware and calibration-kit accuracy remain untested.
+
+
+---
+
+[Project index](https://github.com/7w0nder5)　·　[CI runs](https://github.com/7w0nder5/014-wavebench/actions)

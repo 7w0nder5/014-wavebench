@@ -1,3 +1,4 @@
+import { bindFinder, findButton, labEnglish, rememberLanguage } from './finder.mjs'
 import { abs, check, impedance } from '../src/complex.mjs'
 import { repeatDemo, repeatPoint } from '../src/repeat.mjs'
 import { repeatLab } from './repeat.mjs'
@@ -19,7 +20,7 @@ import { compact, frequency, ink, samples, envelopePlot, gainPlot, responsePlot,
 
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
-let english = false
+let english = labEnglish()
 const tr = (zh,en) => english ? en : zh
 const fmt = (x, d = 2) => x === null ? '—' : Math.abs(x) >= 1e6 ? x.toExponential(2) : x.toFixed(d)
 const pct = x => fmt(x*100,1)+'%'
@@ -86,6 +87,8 @@ function refreshLabels() {
     e.textContent = english ? e.dataset.en : e.dataset.zh
   }
   write('language',english ? '中' : 'EN')
+  $('lab-find')?.remove()
+  $('language').insertAdjacentHTML('beforebegin',findButton(english))
   $('example').replaceChildren(new Option(tr('载入示例','Examples'),''),...Object.entries(demos).map(([k,d]) =>
     new Option(d[english ? 1 : 0], k)))
 }
@@ -678,6 +681,13 @@ function kitTab() {
   })
 }
 
+function syncLabRoute() {
+  if (state.demo&&state.origin==='demo') {
+    const suffix=demos[state.demo][3]===state.tab?'':'/'+state.tab
+    const route=state.demo==='fixture'&&state.tab==='uncertainty'?'uncertainty':state.demo+suffix
+    if (location.hash!=='#'+route) history.replaceState(null,'','#'+route)
+  } else if (location.hash) history.replaceState(null,'','#')
+}
 function renderTab() {
   ticket++
   kitView?.dispose()
@@ -687,6 +697,9 @@ function renderTab() {
   uncertaintyView?.dispose()
   uncertaintyView = null
   clearReport()
+  const active=all('[data-tab]').find(el=>el.dataset.tab===state.tab)
+  document.title=active.textContent+' · WaveBench'
+  syncLabRoute()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
@@ -732,7 +745,7 @@ function saveMenu() {
 }
 
 listen('example','change',e => { if (e.target.value) example(e.target.value); e.target.value='' })
-click('language',() => { english = !english; refreshLabels(); heading(); renderTab() })
+click('language',() => { english = !english; rememberLanguage(english); refreshLabels(); heading(); renderTab() })
 click('help',guide)
 click('mobileHelp',guide)
 click('export',saveMenu)
@@ -788,12 +801,25 @@ const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
-if (firstDemo === 'uncertainty') {
-  example('fixture')
-  state.tab = 'uncertainty'
-  renderTab()
-  $('work').scrollIntoView({block:'start'})
-} else {
-  example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-  if (firstDemo === 'cable' || firstDemo === 'repeat' || firstDemo === 'kit') $('work').scrollIntoView({block:'center'})
+function openExampleRoute(fragment,initial=false) {
+  let [id,tab,extra]=fragment.split('/')
+  if (id==='uncertainty'&&tab===undefined) {id='fixture';tab='uncertainty'}
+  if (!Object.hasOwn(demos,id)||extra!==undefined||(tab!==undefined&&!all('[data-tab]').some(el=>el.dataset.tab===tab))) {
+    if(!initial) return syncLabRoute()
+    id='filter';tab=''
+  }
+  if (initial||state.demo!==id||state.origin!=='demo'||!tab) example(id)
+  if(tab && state.tab!==tab){ state.tab=tab;renderTab() }
+  if(tab || ['cable','repeat','kit'].includes(id)) $('work').scrollIntoView({block:'center'})
 }
+bindFinder(()=>({
+  english,views:all('[data-tab]').map(b=>[b.dataset.tab,b.dataset.zh,b.dataset.en]),
+  examples:Object.entries(demos).map(([key,[zh,en]])=>[key,zh,en]),
+  go(key){
+    state.tab=key
+    renderTab()
+    $('work').scrollIntoView({block:'start'})
+  }
+}))
+window.addEventListener('hashchange',()=>openExampleRoute(location.hash.slice(1)))
+openExampleRoute(firstDemo,true)

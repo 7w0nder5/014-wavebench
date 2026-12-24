@@ -289,3 +289,30 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
  .kitGraph .canvas{height:190px}
 }
 @media(min-width:891px) and (max-width:1080px){nav{gap:5px;padding:0 8px}nav button{font-size:12px;padding-inline:3px}}
+
+:root{--lf-ink:#edf3f5;--lf-muted:#a5b7bf;--lf-bg:#111b21;--lf-border:#355160;--lf-accent:#70e3c5;--lf-hover:#173d3e}
+/* Search stays inside the active lab. Keep its native dialog scrollable at
+   phone sizes and high zoom without moving the instrument under it. */
+#lab-find{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;flex:0 0 34px;padding:0;border:1px solid var(--lf-border);background:var(--lf-bg);color:var(--lf-ink);border-radius:8px;cursor:pointer}
+#lab-find svg{width:18px;height:18px;display:block}
+#lab-find:hover{color:var(--lf-accent);background:var(--lf-hover)}
+#lab-find:disabled{opacity:.45;cursor:default}
+#lab-finder{color:var(--lf-ink);background:var(--lf-bg);width:min(540px,94vw);max-width:96vw;max-height:88vh;max-height:88dvh;border:1px solid var(--lf-border);padding:16px;margin:auto;border-radius:15px;box-shadow:0 20px 80px #03162035;text-align:left;font:14px/1.45 "Segoe UI",system-ui,"Microsoft YaHei",sans-serif}
+#lab-finder[open]{display:flex;flex-direction:column;gap:9px}
+#lab-finder::backdrop{background:#05172780}
+#lab-finder .lf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+#lab-finder .lf-top button{border:none;background:transparent;font:22px/1 sans-serif;color:var(--lf-muted);width:32px;height:32px;padding:0;cursor:pointer}
+#lab-finder input{display:block;width:100%;border:1px solid var(--lf-border);border-radius:9px;background:var(--lf-bg);color:var(--lf-ink);font:inherit;font-size:16px;padding:10px 12px;min-height:42px}
+#lab-finder :focus-visible,#lab-find:focus-visible{outline:2px solid var(--lf-accent);outline-offset:1px}
+#lab-finder .lf-body{overflow-y:auto;overscroll-behavior:contain;max-height:52vh;padding:2px}
+#lab-finder .lf-group{color:var(--lf-accent);padding:8px 10px;font-size:12px;font-weight:650}
+#lab-finder .lf-row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;width:100%;gap:8px;min-height:42px;padding:9px 10px;background:transparent;color:var(--lf-ink);border:0;border-radius:8px;cursor:pointer;font:inherit;text-align:left;white-space:normal;text-decoration:none}
+#lab-finder .lf-current,#lab-finder .lf-row:hover,#lab-finder .lf-row:focus{background:var(--lf-hover)}
+#lab-finder .lf-row b{font-weight:550;overflow-wrap:anywhere}
+#lab-finder .lf-row span,#lab-finder .lf-row small{font:12px/1.3 Consolas,monospace;color:var(--lf-muted)}
+#lab-finder .lf-count,#lab-finder .lf-foot{font-size:12px;color:var(--lf-muted)}
+#lab-finder .lf-foot{padding-top:9px;border-top:1px solid var(--lf-border)}
+@media(max-width:480px){#lab-finder{padding:11px}#lab-finder .lf-row{gap:4px;padding-inline:6px}}
+#lab-finder .lf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media print{#lab-find,#lab-finder{display:none!important}}
+@media(max-width:405px){.brand svg{display:none}.top{gap:4px}}

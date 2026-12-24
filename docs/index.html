@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NtWhEgdLRLoDXhDyLU3IPeIE8Eqn8O23FXx94pTzsNc='; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <title>WaveBench · 014</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23111b21%22/%3E%3Cpath%20d%3D%22M4%2016C9%20-4%2013%2036%2019%2016S25%207%2028%2016%22%20fill%3D%22none%22%20stroke%3D%22%2360e3c5%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<meta name="description" content="射频测量、标准件校准与误差分析。Offline Touchstone, calibration and RF metrology lab.">
 <style>*{box-sizing:border-box}
 :root{color-scheme:dark;--bg:#0b1115;--surface:#111b21;--ink:#edf3f5;--muted:#98aeb9;--edge:#25353e;--grid:#25363d;--green:#61e1bf;--gold:#ffb46e;--blue:#8ab5ff;--red:#ff9488;--mono:"Cascadia Mono",Consolas,monospace}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI",Arial,"Microsoft YaHei",sans-serif}
@@ -296,6 +298,33 @@ body.drop:after{content:"Touchstone  /  .s1p   .s2p   .ts";position:fixed;inset:
  .kitGraph .canvas{height:190px}
 }
 @media(min-width:891px) and (max-width:1080px){nav{gap:5px;padding:0 8px}nav button{font-size:12px;padding-inline:3px}}
+
+:root{--lf-ink:#edf3f5;--lf-muted:#a5b7bf;--lf-bg:#111b21;--lf-border:#355160;--lf-accent:#70e3c5;--lf-hover:#173d3e}
+/* Search stays inside the active lab. Keep its native dialog scrollable at
+   phone sizes and high zoom without moving the instrument under it. */
+#lab-find{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;flex:0 0 34px;padding:0;border:1px solid var(--lf-border);background:var(--lf-bg);color:var(--lf-ink);border-radius:8px;cursor:pointer}
+#lab-find svg{width:18px;height:18px;display:block}
+#lab-find:hover{color:var(--lf-accent);background:var(--lf-hover)}
+#lab-find:disabled{opacity:.45;cursor:default}
+#lab-finder{color:var(--lf-ink);background:var(--lf-bg);width:min(540px,94vw);max-width:96vw;max-height:88vh;max-height:88dvh;border:1px solid var(--lf-border);padding:16px;margin:auto;border-radius:15px;box-shadow:0 20px 80px #03162035;text-align:left;font:14px/1.45 "Segoe UI",system-ui,"Microsoft YaHei",sans-serif}
+#lab-finder[open]{display:flex;flex-direction:column;gap:9px}
+#lab-finder::backdrop{background:#05172780}
+#lab-finder .lf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+#lab-finder .lf-top button{border:none;background:transparent;font:22px/1 sans-serif;color:var(--lf-muted);width:32px;height:32px;padding:0;cursor:pointer}
+#lab-finder input{display:block;width:100%;border:1px solid var(--lf-border);border-radius:9px;background:var(--lf-bg);color:var(--lf-ink);font:inherit;font-size:16px;padding:10px 12px;min-height:42px}
+#lab-finder :focus-visible,#lab-find:focus-visible{outline:2px solid var(--lf-accent);outline-offset:1px}
+#lab-finder .lf-body{overflow-y:auto;overscroll-behavior:contain;max-height:52vh;padding:2px}
+#lab-finder .lf-group{color:var(--lf-accent);padding:8px 10px;font-size:12px;font-weight:650}
+#lab-finder .lf-row{display:grid;grid-template-columns:24px 1fr auto;align-items:center;width:100%;gap:8px;min-height:42px;padding:9px 10px;background:transparent;color:var(--lf-ink);border:0;border-radius:8px;cursor:pointer;font:inherit;text-align:left;white-space:normal;text-decoration:none}
+#lab-finder .lf-current,#lab-finder .lf-row:hover,#lab-finder .lf-row:focus{background:var(--lf-hover)}
+#lab-finder .lf-row b{font-weight:550;overflow-wrap:anywhere}
+#lab-finder .lf-row span,#lab-finder .lf-row small{font:12px/1.3 Consolas,monospace;color:var(--lf-muted)}
+#lab-finder .lf-count,#lab-finder .lf-foot{font-size:12px;color:var(--lf-muted)}
+#lab-finder .lf-foot{padding-top:9px;border-top:1px solid var(--lf-border)}
+@media(max-width:480px){#lab-finder{padding:11px}#lab-finder .lf-row{gap:4px;padding-inline:6px}}
+#lab-finder .lf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media print{#lab-find,#lab-finder{display:none!important}}
+@media(max-width:405px){.brand svg{display:none}.top{gap:4px}}
 </style>
 </head>
 <body>
@@ -3759,11 +3788,148 @@ function kitLab(raw,initial,prefs,ui) {
   return {dispose:stop,mark,resize}
 }
 
+// web/finder
+// View selection keeps the working data in memory. Opening a built-in
+// example in its own tab never serializes local parameters or input files.
+function labEnglish() {
+  return new URLSearchParams(location.search).get('lang')==='en'
+}
+function rememberLanguage(english) {
+  if (location.protocol==='file:') return
+  const url=new URL(location.href)
+  if (english) url.searchParams.set('lang','en')
+  else url.searchParams.delete('lang')
+  if (url.href!==location.href) history.replaceState(history.state,'',url.href)
+}
+
+function findButton(english) {
+  const text=english?'Find a view or example':'查找视图或示例'
+  return '<button type="button" id="lab-find" aria-haspopup="dialog" aria-keyshortcuts="/" title="'+text+' (/)" aria-label="'+text+'">'+
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>'
+}
+
+function bindFinder(config) {
+  function open() {
+    const trigger=document.getElementById('lab-find')
+    if (!trigger||trigger.disabled||document.querySelector('dialog[open]')) return
+    const {english,views,examples,go}=config()
+    const label=(zh,en)=>english?en:zh
+    const panel=document.createElement('dialog')
+    panel.id='lab-finder'
+    panel.setAttribute('aria-labelledby','lab-find-title')
+    const title=label('查找视图或示例','Find a view or example')
+    panel.innerHTML='<div class="lf-top"><strong id="lab-find-title">'+title+'</strong><button type="button" aria-label="'+label('关闭','Close')+'">×</button></div>'+
+      '<input type="search" autocomplete="off" spellcheck="false" aria-label="'+title+'" placeholder="'+label('用中文、英文或编号查找','Search by name or number')+'">'+
+      '<div class="lf-count" aria-hidden="true"></div><div class="lf-sr" role="status" aria-atomic="true"></div><div class="lf-body"></div>'+
+      '<div class="lf-foot">'+label('↑ ↓ 选择　Enter 打开　Esc 关闭','↑ ↓ Select　Enter Open　Esc Close')+'</div>'
+    document.body.append(panel)
+    const input=panel.querySelector('input')
+    const body=panel.querySelector('.lf-body')
+    const counter=panel.querySelector('.lf-count')
+    const announcement=panel.querySelector('.lf-sr')
+    let buttons=[],selected=-1
+    function choose(j) {
+      if (!buttons.length) return
+      if (selected>=0) buttons[selected].classList.remove('lf-current')
+      selected=(j+buttons.length)%buttons.length
+      const item=buttons[selected]
+      item.classList.add('lf-current')
+      announcement.textContent=(selected+1)+' / '+buttons.length+' · '+
+        item.querySelector('b').textContent+(item.tagName==='A'?label(' · 在新标签页打开',' · Open in a new tab'):'')
+      item.scrollIntoView({block:'nearest'})
+    }
+    function filter() {
+      body.replaceChildren()
+      buttons=[]
+      selected=-1
+      const terms=input.value.trim().toLowerCase().split(/\s+/)
+      for (const [rows,example,heading] of [[views,false,label('当前工程','This project')],
+        [examples,true,label('内置示例 · 在新标签页打开','Examples · open in a new tab')]]) {
+        let first=true
+        rows.forEach(([key,zh,en],i)=>{
+          const number=String(i+1).padStart(2,'0')
+          const match=[number,zh,en,key].join(' ').toLowerCase()
+          if (!terms.every(term=>match.includes(term))) return
+          if (first) {
+            const h=document.createElement('div')
+            h.className='lf-group'
+            h.textContent=heading
+            body.append(h)
+            first=false
+          }
+          const btn=document.createElement(example?'a':'button')
+          if (example) {
+            const url=new URL(location.href)
+            url.search=english?'?lang=en':''
+            url.hash=key
+            btn.href=url.href
+            btn.rel='noopener noreferrer'
+            btn.target='_blank'
+            btn.addEventListener('click',()=>panel.close())
+          } else {
+            btn.type='button'
+            btn.addEventListener('click',()=>{panel.close();go(key)})
+          }
+          const mark=document.createElement('span')
+          mark.textContent=number
+          const text=document.createElement('b')
+          text.textContent=label(zh,en)
+          const hint=document.createElement('small')
+          hint.textContent=example?'↗':key
+          btn.append(mark,text,hint)
+          btn.className='lf-row'
+          body.append(btn)
+          buttons.push(btn)
+        })
+      }
+      counter.textContent=buttons.length?(buttons.length+label(' 项结果',buttons.length===1?' result':' results')):label('没有匹配项，请换个关键词。','No matches. Try another term.')
+      if (!buttons.length) announcement.textContent=counter.textContent
+      body.scrollTop=0
+      choose(0)
+    }
+    panel.querySelector('button').onclick=()=>panel.close()
+    panel.addEventListener('click',e=>{
+      if (e.target!==panel) return
+      const box=panel.getBoundingClientRect()
+      if (e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom) panel.close()
+    })
+    panel.addEventListener('close',()=>{
+      panel.remove()
+      if (document.activeElement===document.body) document.getElementById('lab-find')?.focus({preventScroll:true})
+    },{once:true})
+    panel.addEventListener('keydown',e=>{
+      e.stopPropagation()
+      if (e.isComposing||e.altKey||e.metaKey||e.ctrlKey) return
+      if (e.key==='Escape') { e.preventDefault();panel.close();return }
+      if ((e.key==='ArrowUp'||e.key==='ArrowDown')&&(e.target===input||buttons.includes(e.target))) {
+        e.preventDefault()
+        const n=buttons.indexOf(document.activeElement)
+        choose((n>=0?n:selected)+(e.key==='ArrowDown'?1:-1))
+        if (n>=0) buttons[selected]?.focus()
+      } else if (e.key==='Enter'&&e.target===input) {
+        e.preventDefault()
+        buttons[selected]?.click()
+      }
+    })
+    input.addEventListener('input',filter)
+    panel.showModal()
+    input.focus()
+    filter()
+  }
+  document.addEventListener('click',e=>{if(e.target.closest('#lab-find')) open()})
+  document.addEventListener('keydown',e=>{
+    if (e.key!=='/'||e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||
+        e.target.isContentEditable||e.target.closest('input,select,textarea,dialog')) return
+    e.preventDefault()
+    open()
+  })
+}
+
 // web/app
 
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
-let english = false
+let english = labEnglish()
 const tr = (zh,en) => english ? en : zh
 const fmt = (x, d = 2) => x === null ? '—' : Math.abs(x) >= 1e6 ? x.toExponential(2) : x.toFixed(d)
 const pct = x => fmt(x*100,1)+'%'
@@ -3830,6 +3996,8 @@ function refreshLabels() {
     e.textContent = english ? e.dataset.en : e.dataset.zh
   }
   write('language',english ? '中' : 'EN')
+  $('lab-find')?.remove()
+  $('language').insertAdjacentHTML('beforebegin',findButton(english))
   $('example').replaceChildren(new Option(tr('载入示例','Examples'),''),...Object.entries(demos).map(([k,d]) =>
     new Option(d[english ? 1 : 0], k)))
 }
@@ -4422,6 +4590,13 @@ function kitTab() {
   })
 }
 
+function syncLabRoute() {
+  if (state.demo&&state.origin==='demo') {
+    const suffix=demos[state.demo][3]===state.tab?'':'/'+state.tab
+    const route=state.demo==='fixture'&&state.tab==='uncertainty'?'uncertainty':state.demo+suffix
+    if (location.hash!=='#'+route) history.replaceState(null,'','#'+route)
+  } else if (location.hash) history.replaceState(null,'','#')
+}
 function renderTab() {
   ticket++
   kitView?.dispose()
@@ -4431,6 +4606,9 @@ function renderTab() {
   uncertaintyView?.dispose()
   uncertaintyView = null
   clearReport()
+  const active=all('[data-tab]').find(el=>el.dataset.tab===state.tab)
+  document.title=active.textContent+' · WaveBench'
+  syncLabRoute()
   press('[data-tab]',e => e.dataset.tab === state.tab)
   draw()
   try {
@@ -4476,7 +4654,7 @@ function saveMenu() {
 }
 
 listen('example','change',e => { if (e.target.value) example(e.target.value); e.target.value='' })
-click('language',() => { english = !english; refreshLabels(); heading(); renderTab() })
+click('language',() => { english = !english; rememberLanguage(english); refreshLabels(); heading(); renderTab() })
 click('help',guide)
 click('mobileHelp',guide)
 click('export',saveMenu)
@@ -4532,14 +4710,27 @@ const resizer = new ResizeObserver(() => { draw(); drawEcho?.(); uncertaintyView
 for (const id of ['response','smith']) resizer.observe($(id).parentElement)
 refreshLabels()
 const firstDemo = location.hash.slice(1)
-if (firstDemo === 'uncertainty') {
-  example('fixture')
-  state.tab = 'uncertainty'
-  renderTab()
-  $('work').scrollIntoView({block:'start'})
-} else {
-  example(Object.hasOwn(demos,firstDemo) ? firstDemo : 'filter')
-  if (firstDemo === 'cable' || firstDemo === 'repeat' || firstDemo === 'kit') $('work').scrollIntoView({block:'center'})
+function openExampleRoute(fragment,initial=false) {
+  let [id,tab,extra]=fragment.split('/')
+  if (id==='uncertainty'&&tab===undefined) {id='fixture';tab='uncertainty'}
+  if (!Object.hasOwn(demos,id)||extra!==undefined||(tab!==undefined&&!all('[data-tab]').some(el=>el.dataset.tab===tab))) {
+    if(!initial) return syncLabRoute()
+    id='filter';tab=''
+  }
+  if (initial||state.demo!==id||state.origin!=='demo'||!tab) example(id)
+  if(tab && state.tab!==tab){ state.tab=tab;renderTab() }
+  if(tab || ['cable','repeat','kit'].includes(id)) $('work').scrollIntoView({block:'center'})
 }
+bindFinder(()=>({
+  english,views:all('[data-tab]').map(b=>[b.dataset.tab,b.dataset.zh,b.dataset.en]),
+  examples:Object.entries(demos).map(([key,[zh,en]])=>[key,zh,en]),
+  go(key){
+    state.tab=key
+    renderTab()
+    $('work').scrollIntoView({block:'start'})
+  }
+}))
+window.addEventListener('hashchange',()=>openExampleRoute(location.hash.slice(1)))
+openExampleRoute(firstDemo,true)
 </script>
 </body></html>

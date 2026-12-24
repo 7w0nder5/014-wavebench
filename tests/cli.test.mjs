@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { filter, loadDemo, cableDemo, fixtureDemo, oslDemo } from '../src/lab.mjs'
 import { touchstone, parseTouchstone } from '../src/touchstone.mjs'
 import { components, bom, spice, schematic } from '../src/circuit.mjs'
@@ -19,7 +20,14 @@ test('stable generated app contains no external scripts',() => {
   const p = spawnSync(process.execPath,['tools/build.mjs'],{encoding:'utf8'})
   assert.equal(p.status,0,p.stderr)
   assert.equal(read(),before)
-  assert.doesNotMatch(before,/<script[^>]+src=|<link[^>]+href=|\/\*SOURCE\*\//i)
+  // Permit the embedded SVG favicon only. All scripts and styles remain local.
+  const icon = /<link rel="icon" href="data:image\/svg\+xml,[\w%./-]+">/
+  assert.match(before,icon)
+  assert.doesNotMatch(before.replace(icon,''),/<script[^>]+src=|<link[^>]+href=|\/\*SOURCE\*\/|__SCRIPT_HASH__|@import /i)
+  const scripts=Array.from(before.matchAll(/<script type="module">([\s\S]*?)<\/script>/g))
+  assert.equal(scripts.length,1)
+  const digest=createHash('sha256').update(scripts[0][1]).digest('base64')
+  assert.ok(before.includes("script-src 'sha256-"+digest+"';"))
   assert.match(before,/default-src 'none'/)
 })
 test('checked-in fixtures regenerate from source models',() => {

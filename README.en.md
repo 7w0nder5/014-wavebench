@@ -2,13 +2,13 @@
 
 **Can three standards fit perfectly and still give a poor calibration?** On identical synthetic readings, replace ideal open, short and load definitions with frequency-dependent models. Both three-standard fits have near-zero residuals. The independent check RMS falls from **0.19219** to **0.000741**.
 
-**[Try the calibration ↗](https://7w0nder5.github.io/014-wavebench/#kit) · [Fixture removal](https://7w0nder5.github.io/014-wavebench/#fixture)** · [Uncertainty](https://7w0nder5.github.io/014-wavebench/#uncertainty) · [Repeated sweeps](https://7w0nder5.github.io/014-wavebench/#repeat) · [Separate two echoes](https://7w0nder5.github.io/014-wavebench/#cable) · [中文](README.md) · [Methods](docs/methods.md) · [Verification](docs/validation.md)
+**[Try the calibration ↗](https://7w0nder5.github.io/014-wavebench/?lang=en#kit) · [Fixture removal](https://7w0nder5.github.io/014-wavebench/?lang=en#fixture)** · [Uncertainty](https://7w0nder5.github.io/014-wavebench/?lang=en#uncertainty) · [Repeated sweeps](https://7w0nder5.github.io/014-wavebench/?lang=en#repeat) · [Separate two echoes](https://7w0nder5.github.io/014-wavebench/?lang=en#cable) · [中文](README.md) · [Methods](docs/methods.md) · [Verification](docs/validation.md)
 
 Download the [offline ZIP](https://github.com/7w0nder5/014-wavebench/releases/latest) and open `WaveBench.html`, or open [docs/index.html](docs/index.html) from a downloaded checkout. Press **EN**. Everything runs locally, including the eight models across nine labs.
 
 Choose **Nonideal standards** and switch between **Ideal three**, **Defined three** and **Defined four**. Click the frequency of the peak check error. Choose **Apply and propagate** to see the effect of each input. The default Gaussian model assumes independent sources and independent I/Q. Import a covariance matrix for correlated inputs.
 
-[![Calibrated S11, nonlinear draws and variance budget](docs/standards-uncertainty.png)](https://7w0nder5.github.io/014-wavebench/#kit)
+[![Calibrated S11, nonlinear draws and variance budget](docs/standards-uncertainty.png)](https://7w0nder5.github.io/014-wavebench/?lang=en#kit)
 
 - Pair each reading with a complex S11 definition. Fit 3–8 standards and reserve up to 4 for checks. Inspect leave-one-out errors, export the kit and reuse it on aligned one-port sweeps. The [validation script](validation/standards.py) replays a 500–750 GHz public four-standard example and checks the solver against scikit-rf.
 - Choose **Filter with fixtures → De-embed**. Insertion loss at 2.45 GHz falls from 2.63 to 1.07 dB. The dashed trace preserves the original sweep.
@@ -20,9 +20,11 @@ Choose **Nonideal standards** and switch between **Ideal three**, **Defined thre
 - Locate up to eight returns on a uniform grid. Select P2 on the two-echo cable and press **Keep gate** to isolate the weaker reflection. Export a time trace or the gated one-port sweep.
 - Correct one-port sweeps using measurements of three ideal standards. Remove measured fixtures on an identical grid. Inspect noise gain, shift reference planes and change a common real reference.
 - Generate lowpass, highpass and bandpass Butterworth ladders. Estimate half-power bandwidth and loaded Q. Export a diagram, BOM and a fixed-ESR ngspice deck. Run reproducible tolerance trials.
-- [Fit an inductor π network](https://7w0nder5.github.io/014-wavebench/#coil) to a low-frequency interval. Compare its unseen-band error with a two-element RL model.
+- [Fit an inductor π network](https://7w0nder5.github.io/014-wavebench/?lang=en#coil) to a low-frequency interval. Compare its unseen-band error with a two-element RL model.
 
 ![Ladder circuit and tolerance experiment](docs/circuit.png)
+
+In the [web app](https://7w0nder5.github.io/014-wavebench/?lang=en), press `/` or select the search icon. Search in English or Chinese, then use the arrow keys and `Enter`. Switching views keeps your data. Built-in examples open in a separate tab.
 
 ## Keep one standard out of the fit
 
@@ -34,7 +36,7 @@ Keep the check device out of the fit and compare its error with the residual on 
 
 At 2.45 GHz, use complex RMS errors of 0.001 for the raw measurement and 0.0007 for each fixture. With uncorrelated errors the predicted S21 RMS is 0.001659. Change I/Q correlation to 0.60 and cross-network correlation to 0.45 and it drops to 0.001306. These are illustrative assumptions. The [method notes](docs/methods.md) describe the full covariance format, degeneracy checks and near-null limits.
 
-[![Complex S21 deviation and a linear Gaussian prediction](docs/uncertainty.png)](https://7w0nder5.github.io/014-wavebench/#uncertainty)
+[![Complex S21 deviation and a linear Gaussian prediction](docs/uncertainty.png)](https://7w0nder5.github.io/014-wavebench/?lang=en#uncertainty)
 
 An independent one-hour NumPy and scikit-rf study made 94,679,040 joint draws across five scenarios. With the first four input models the observed coverage ranged from 94.992% to 95.011%. Multiplying the input RMS by 60 at the higher-gain frequency lowered coverage to 94.671–94.748%. [Reproduction script](validation/uncertainty_study.py) · [Numerical record](validation/uncertainty-study.json)
 

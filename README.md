@@ -6,6 +6,10 @@
 
 [![独立核查误差和拟合件误差共用频标，点击最差频点可以跳转](docs/standards.png)](https://7w0nder5.github.io/014-wavebench/#kit)
 
+**[复算仿真](tests/check-standard.test.mjs)** · `node --test tests/check-standard.test.mjs`
+
+保留同一个核查件，比较三种标准件定义。加入第四个拟合标准后，拟合残差上升，独立误差却进一步下降。
+
 切到「建模四件」，再加入一只偏移短路件。这个仿真实验中，橙色核查曲线在 2.306 GHz 达到峰值。点击频率，再选「校准并分析不确定度」，就能看出哪些读数和标准定义对该点影响最大。[公开数据回放](docs/standards.md#公开数据回放) · [实验手册](docs/lab.md) · [独立验证](docs/validation.md)
 
 在[网页版](https://7w0nder5.github.io/014-wavebench/)，按 `/` 或点放大镜，用中文、英文或编号查找。用方向键选择，按 `Enter` 打开。切换视图会保留当前数据，内置示例会另开标签页。

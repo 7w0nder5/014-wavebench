@@ -10,6 +10,10 @@ Choose **Nonideal standards** and switch between **Ideal three**, **Defined thre
 
 [![Calibrated S11, nonlinear draws and variance budget](docs/standards-uncertainty.png)](https://7w0nder5.github.io/014-wavebench/?lang=en#kit)
 
+**[Reproduce the simulation](tests/check-standard.test.mjs)** · `node --test tests/check-standard.test.mjs`
+
+Compare three fits against the same held-out standard. A fourth fitting standard raises the fitting residual while reducing the independent error.
+
 - Pair each reading with a complex S11 definition. Fit 3–8 standards and reserve up to 4 for checks. Inspect leave-one-out errors, export the kit and reuse it on aligned one-port sweeps. The [validation script](validation/standards.py) replays a 500–750 GHz public four-standard example and checks the solver against scikit-rf.
 - Choose **Filter with fixtures → De-embed**. Insertion loss at 2.45 GHz falls from 2.63 to 1.07 dB. The dashed trace preserves the original sweep.
 

@@ -25,8 +25,8 @@ export function repeatLab(group,initial,ui) {
   let disposed = false, generation = 0, last = null, marker = initial
   const stop = () => { generation++; disposed = true }
   const header = '<div class="ucTop"><div><h3>'+tr('重复扫频与频带裕量','Repeatability and band margin')+'</h3>'+
-    hint(tr('选择同一校准状态、相同频点和参考阻抗下的 3–64 份独立扫频。以实部和虚部的均值构建网络。',
-      'Select 3–64 independent repeats on the same grid, reference and calibration. Averages use complex values.'))+
+    hint(tr('选择同一校准状态、相同频点和参考阻抗下的 3–64 份扫频。均值协方差与误差椭圆仍假设各次测量独立。',
+      'Select 3–64 sweeps on the same grid, reference and calibration. Mean covariance and ellipses assume independent repeats.'))+
     '</div><div class="row">'+button('repeatOpen',tr('导入多份扫频','Open repeats'),true)+
     '<input id="repeatFiles" type="file" multiple hidden accept=".s1p,.s2p,.ts">'+
     button('repeatDemo',tr('载入 12 次仿真','Try 12 sweeps'))+'</div></div>'
@@ -64,20 +64,27 @@ export function repeatLab(group,initial,ui) {
     stopHz:demo ? 2.55e9 : mean.points.at(-1).f,s11MaxDb:-10,s21MinDb:demo ? -1.15 : -2,trials:4096,seed:14}
   html('repeatContent','<div class="repeatStats"><div id="repeatMarker"></div><div class="row">'+
     button('repeatEllipse',tr('均值误差椭圆','Mean ellipse'))+button('repeatCsv',tr('重复性 CSV','Repeat CSV'))+'</div></div>'+
-    hint(tr('每次有放回地抽取整条扫频，重新计算复数均值，再对所选频带内的采样点检查限值。',
-      'Draw whole sweeps with replacement, recompute the complex mean, then test every sampled point in the band.'))+
+    hint(tr('块长 1 表示独立抽取整条扫频。若相邻采集有关联，可连抽多条并从末尾绕回开头。先核对导入顺序。',
+      'Length 1 draws individual sweeps. To explore dependence between neighbors, draw consecutive sweeps with wraparound. Check the order first.'))+
+    '<details><summary>'+tr('导入顺序','Input order')+'</summary><ol id="repeatOrder"></ol></details>'+
     '<div class="row" id="repeatParameters">'+field(tr('起点','Start')+' · MHz','repeatStart',mhz(settings.startHz))+
     field(tr('终点','Stop')+' · MHz','repeatStop',mhz(settings.stopHz))+
     field('S11 ≤ dB','repeatRl',settings.s11MaxDb)+(two ? field('S21 ≥ dB','repeatIl',settings.s21MinDb) : '')+
     (n <= 8 ? choose(tr('方法','Method'),'repeatMode',[['sampled',tr('随机重抽','Random draws')],
       ['exact',tr('精确枚举','Exact enumeration')]]) : '')+
     field(tr('重抽次数','Resamples'),'repeatTrials',settings.trials ?? 4096,1)+field(tr('种子','Seed'),'repeatSeed',settings.seed ?? 14,1)+
+    field(tr('块长','Block length')+' · 1–'+(n-1),'repeatBlock',settings.blockLength ?? 1,1)+
     button('repeatRun',tr('重抽样','Bootstrap'),true)+button('repeatCancel',tr('取消','Cancel'))+'</div>'+
     '<div class="hint" id="repeatStatus" role="status"></div><div id="repeatOutput"></div>')
+  for (const sweep of group.sweeps) {
+    const item = document.createElement('li')
+    item.textContent = sweep.name
+    $('repeatOrder').append(item)
+  }
   const isExact = () => n <= 8 && $('repeatMode').value === 'exact'
   if (n <= 8) {
     const toggleMode = () => {
-      for (const id of ['repeatTrials','repeatSeed']) $(id).closest('label').hidden = isExact()
+      for (const id of ['repeatTrials','repeatSeed','repeatBlock']) $(id).closest('label').hidden = isExact()
     }
     $('repeatMode').value = settings.mode ?? 'sampled'
     $('repeatMode').onchange = () => { invalidate(); toggleMode() }
@@ -174,7 +181,8 @@ export function repeatLab(group,initial,ui) {
         s21MinDb:two ? val('repeatIl') : undefined}
       const exact = isExact()
       const trials = exact ? 'exact' : val('repeatTrials'), seed = exact ? undefined : val('repeatSeed')
-      const stream = resampleBand(group,limits,trials,seed)
+      const blockLength = exact ? 1 : val('repeatBlock')
+      const stream = resampleBand(group,limits,trials,seed,blockLength)
       busy(true)
       let part = stream.next()
       while (!part.done) {
@@ -185,11 +193,12 @@ export function repeatLab(group,initial,ui) {
       }
       last = part.value
       const prior = preferences.params ?? settings
-      preferences.params = {...limits,mode:last.mode,trials:exact ? prior.trials : trials,seed:exact ? prior.seed : seed}
+      preferences.params = {...limits,mode:last.mode,trials:exact ? prior.trials : trials,seed:exact ? prior.seed : seed,
+        blockLength:exact ? prior.blockLength : blockLength}
       band([limits.startHz,limits.stopHz])
       write('repeatStatus',last.nominal.samples+tr(' 个频点',' points')+' · '+(exact ?
         tr('精确枚举 ','Exact enumeration ')+last.evaluations+tr(' 种计数组合 · 等价有序抽样 ',' count vectors · ordered draws ')+last.trials :
-        tr('种子 ','Seed ')+seed))
+        tr('种子 ','Seed ')+seed+tr(' · 块长 ',' · Block length ')+blockLength))
       display(last)
       mark(marker)
     } catch (err) {

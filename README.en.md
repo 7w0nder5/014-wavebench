@@ -68,6 +68,8 @@ node --test
 
 In a shell that expands file globs, reproduce the whole-sweep bootstrap with `node cli.mjs bootstrap 2.35e9 2.55e9 -10 -1.15 4096 14 examples/repeat/*.s2p`. PowerShell instructions are in the [lab notes](docs/metrology.md).
 
+When nearby acquisitions may share a disturbance, compare the baseline with `node cli.mjs bootstrap-block 2.35e9 2.55e9 -10 -1.15 4096 14 3 examples/repeat/*.s2p`. The last number gives the length of each circular block. Preserve acquisition order. For the synthetic example, length three gives 1,820 passing resamples with the same nominal margin. This is an order-sensitivity check. The mean covariance and error ellipses still assume independent repeats.
+
 Exit 1 means sampled limits failed. Exit 2 means invalid input or a computation error. JSON reports can include input filenames. Review before sharing.
 
 The project ships synthetic sweeps and separate reproduction scripts for public scikit-rf data. The 36-circuit ngspice comparison checks the fixed-ESR model. Hardware and calibration-kit accuracy remain untested.

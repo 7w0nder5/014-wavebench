@@ -128,10 +128,13 @@ function marginDistribution(margins,total) {
 
 // Each replicate uses a single weight vector for all frequencies and terms.
 // This preserves within-sweep variation, including correlated shifts of edges.
-export function *resampleBand(group,limits,trials,seed) {
+export function *resampleBand(group,limits,trials,seed,blockLength=1) {
   const {mean,sweeps,n} = group
+  check(Number.isInteger(blockLength) && blockLength >= 1 && blockLength < n,
+    'Block length must be an integer from 1 through '+(n-1))
   const design = trials === 'exact' ? exactDesign(n) : null
   if (design) {
+    check(blockLength === 1,'Exact enumeration requires independent sweeps')
     check(seed === undefined,'Exact bootstrap takes no seed')
     trials = n**n
   } else {
@@ -149,6 +152,21 @@ export function *resampleBand(group,limits,trials,seed) {
   const margins = []
   const locations = new Map()
   const two = mean.ports === 2
+  // Pack only the constrained channels once, frequency-major. All trials
+  // use the same contiguous band. Keep addition order by original sweep.
+  const stride = two ? 4 : 2
+  const band = new Float64Array(n*nominal.samples*stride)
+  let cursor = 0
+  for (let i = first; i < last; i++) for (const sweep of sweeps) {
+    const z = sweep.points[i].s
+    band[cursor++] = z[0][0]
+    band[cursor++] = z[0][1]
+    if (two) {
+      band[cursor++] = z[1][0]
+      band[cursor++] = z[1][1]
+    }
+  }
+  const active = new Uint16Array(n)
   const chunk = Math.max(1,Math.floor(300000/(n*nominal.samples)))
   let passes = 0
   for (let t = 0; t < evaluations; t++) {
@@ -156,27 +174,28 @@ export function *resampleBand(group,limits,trials,seed) {
     const weight = exact ? exact.next().value : 1
     if (!exact) {
       weights.fill(0)
-      for (let draw = 0; draw < n; draw++) weights[Math.floor(uniform()*n)]++
+      // Circular blocks keep adjacent acquisitions together. Truncate only
+      // the last block, so each resample still contains exactly n sweeps.
+      for (let draw = 0; draw < n; draw += blockLength) {
+        const start = Math.floor(uniform()*n)
+        for (let j = 0; j < blockLength && draw+j < n; j++) weights[(start+j)%n]++
+      }
     }
+    let used = 0
+    for (let k = 0; k < n; k++) if (weights[k]) active[used++] = k
     let margin = Infinity, worst
-    for (let i = first; i < last; i++) {
-      let a = 0, b = 0, c = 0, d = 0, size = 0
-      for (let k = 0; k < n; k++) {
-        const w = weights[k]
-        if (!w) continue
-        const z = sweeps[k].points[i].s
-        if (!size) {
-          ;[a,b] = z[0]
-          if (two) [c,d] = z[1]
-          size = w
-          continue
-        }
+    for (let i = first, base = 0; i < last; i++, base += stride*n) {
+      const at = base+active[0]*stride
+      let a = band[at], b = band[at+1], c = two ? band[at+2] : 0, d = two ? band[at+3] : 0
+      let size = weights[active[0]]
+      for (let j = 1; j < used; j++) {
+        const k = active[j], w = weights[k], pos = base+k*stride
         size += w
-        a += (z[0][0]-a)*w/size
-        b += (z[0][1]-b)*w/size
+        a += (band[pos]-a)*w/size
+        b += (band[pos+1]-b)*w/size
         if (two) {
-          c += (z[1][0]-c)*w/size
-          d += (z[1][1]-d)*w/size
+          c += (band[pos+2]-c)*w/size
+          d += (band[pos+3]-d)*w/size
         }
       }
       const rl = limits.s11MaxDb-level([a,b])
@@ -198,14 +217,15 @@ export function *resampleBand(group,limits,trials,seed) {
   const worstLocations = [...locations.values()].sort((a,b) => b.count-a.count ||
     a.frequencyHz-b.frequencyHz || channels.indexOf(a.channel)-channels.indexOf(b.channel))
   const failureLocations = worstLocations.filter(r=>r.failures).sort((a,b)=>b.failures-a.failures)
-  return {method:'whole-sweep bootstrap of complex mean',sweeps:n,trials,seed:seed ?? null,nominal,passes,
+  const method = blockLength === 1 ? 'whole-sweep bootstrap of complex mean' : 'circular block bootstrap of complex mean'
+  return {method,blockLength,sweeps:n,trials,seed:seed ?? null,nominal,passes,
     mode:design ? 'exact' : 'sampled',evaluations,
     worstLocations,failureLocations,leaveOneOut:leaveOneOut(group,nominal,first,last),
     passFraction:passes/trials,...marginDistribution(margins,trials)}
 }
 
-export function repeatReport(group,limits,trials,seed) {
-  const run = resampleBand(group,limits,trials,seed)
+export function repeatReport(group,limits,trials,seed,blockLength=1) {
+  const run = resampleBand(group,limits,trials,seed,blockLength)
   let output = run.next()
   while (!output.done) output = run.next()
   return output.value

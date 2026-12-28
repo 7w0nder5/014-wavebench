@@ -8,6 +8,7 @@ import { repeatSet, repeatPoint, repeatCsv, repeatDemo, repeatReport } from '../
 import { uncertaintyInput, uncertaintyModel, linearUncertainty, withRepeatCovariance } from '../src/covariance.mjs'
 import { deembed, line } from '../src/network.mjs'
 import { screen } from '../src/measure.mjs'
+import { unitStream } from '../src/uncertainty.mjs'
 
 const close = (a,b,tol=1e-12) => assert.ok(Math.abs(a-b)<tol,a+' differs from '+b)
 const network = ([re,im]) => sweep('input',1,2,2,1,50,()=>[[re,im]])
@@ -51,6 +52,43 @@ test('a bootstrap trial uses one set of sweep weights at both ends of a band',()
   const result = repeatReport(group,{startHz:1,stopHz:2,s11MaxDb:20*Math.log10(.49)},2048,230)
   assert.equal(result.passes,0)
   assert.ok(result.histogram.max<0)
+})
+
+test('circular blocks retain acquisition order, wrap, and truncate the final block',() => {
+  const readings = [.04,.08,.16,.23,.28,.52,.64]
+  const group = repeatSet(readings.map(x=>network([x,0])))
+  const band = {startHz:1,stopHz:2,s11MaxDb:-11}
+  const rng = unitStream(33), n = readings.length
+  const margins = []
+  for (let i = 0; i < 1024; i++) {
+    const samples = []
+    for (let block = 0; block < 3; block++) {
+      const first = Math.floor(n*rng())
+      samples.push(...readings.concat(readings).slice(first,first+3))
+    }
+    const mean = samples.slice(0,n).reduce((sum,x)=>sum+x,0)/n
+    margins.push(-11-20*Math.log10(mean))
+  }
+  const report = repeatReport(group,band,1024,33,3)
+  assert.equal(report.blockLength,3)
+  assert.equal(report.passes,margins.filter(x=>x>=0).length)
+  close(report.histogram.min,Math.min(...margins))
+  close(report.histogram.max,Math.max(...margins))
+  assert.deepEqual(report.nominal,screen(group.mean,band))
+  assert.deepEqual(repeatReport(group,band,128,33,1),repeatReport(group,band,128,33))
+  for (const length of [0,1.5,n,n+1,NaN]) assert.throws(()=>repeatReport(group,band,128,33,length),/Block/)
+  assert.throws(()=>repeatReport(group,band,'exact',undefined,3),/independent/)
+})
+
+test('block CLI preserves the original mean and reports its block length',()=>{
+  const args = ['bootstrap-block',2.35e9,2.55e9,-10,-1.15,4096,14]
+  const result = cli(...args,3,...paths)
+  assert.equal(result.status,0,result.stderr)
+  const report = JSON.parse(result.stdout)
+  assert.equal(report.passes,1820)
+  assert.equal(report.blockLength,3)
+  assert.equal(report.nominal.samples,55)
+  assert.equal(cli(...args,12,...paths).status,2)
 })
 
 test('identical traces have zero spread and a single margin bin',() => {

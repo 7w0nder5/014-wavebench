@@ -23,6 +23,7 @@ const help = [
   'node cli.mjs repeat EXACT_HZ FILE1 FILE2 FILE3 ...',
   'node cli.mjs repeat-uncertainty EXACT_HZ ADDITIONAL_JSON LEFT_OR_DASH RIGHT_OR_DASH FILE1 FILE2 FILE3 ...',
   'node cli.mjs bootstrap START STOP MAX_S11_DB MIN_S21_DB_OR_DASH TRIALS SEED FILE1 FILE2 FILE3 ...',
+  'node cli.mjs bootstrap-block START STOP MAX_S11_DB MIN_S21_DB_OR_DASH TRIALS SEED BLOCK_LENGTH FILE1 FILE2 FILE3 ... (acquisition order, JSON)',
   'node cli.mjs bootstrap-exact START STOP MAX_S11_DB MIN_S21_DB_OR_DASH FILE1 FILE2 FILE3 ...',
   'node cli.mjs uncertainty RAW EXACT_HZ CONFIG_JSON [LEFT [RIGHT]]',
   'node cli.mjs uncertainty-csv RAW CONFIG_JSON [LEFT [RIGHT]]',
@@ -109,9 +110,11 @@ function run([op,...args]) {
     case 'repeat-csv':
     case 'mean':
     case 'bootstrap':
+    case 'bootstrap-block':
     case 'bootstrap-exact': {
       const exact = op === 'bootstrap-exact'
-      const skip = exact || op === 'repeat-uncertainty' ? 4 : op === 'bootstrap' ? 6 : op === 'repeat' ? 1 : 0
+      const block = op === 'bootstrap-block'
+      const skip = exact || op === 'repeat-uncertainty' ? 4 : block ? 7 : op === 'bootstrap' ? 6 : op === 'repeat' ? 1 : 0
       count(skip+3,skip+(exact ? 8 : 64))
       const files = args.slice(skip)
       check(new Set(files).size === files.length,'Provide distinct repeated files')
@@ -126,9 +129,9 @@ function run([op,...args]) {
       const group = repeatSet(sweeps)
       if (op === 'mean') return touchstone(group.mean)
       if (op === 'repeat-csv') return repeatCsv(group)
-      if (op === 'bootstrap' || exact) return repeatReport(group,{startHz:num(0),stopHz:num(1),
+      if (op === 'bootstrap' || block || exact) return repeatReport(group,{startHz:num(0),stopHz:num(1),
         s11MaxDb:num(2),s21MinDb:args[3] === '-' ? undefined : num(3)},
-        exact ? 'exact' : num(4),exact ? undefined : num(5))
+        exact ? 'exact' : num(4),exact ? undefined : num(5),block ? num(6) : 1)
       const hz = num(0)
       const index = group.mean.points.findIndex(p=>p.f === hz)
       const stats = repeatPoint(group,index)

@@ -416,6 +416,12 @@ def smoke(browser):
     assert repeated["experiment"]["bootstrap"]["nominal"]["samples"] == 55
     assert len(repeated["experiment"]["bootstrap"]["leaveOneOut"]) == 12
     assert repeated["experiment"]["bootstrap"]["worstLocations"][0]["count"] == 4004
+    assert at("#repeatOrder li").all_text_contents() == [p.name for p in files]
+    fill("repeatBlock",3)
+    click("repeatRun")
+    at("#repeatWorst").wait_for()
+    assert "1820 / 4096" in text("repeatOutput")
+    assert "块长 3" in text("repeatStatus")
     fill("repeatSeed",15)
     assert at("#repeatWorst").count() == 0
     assert at("#repeatDiagnostics").count() == 0
@@ -427,6 +433,7 @@ def smoke(browser):
     at("#repeatWorst").wait_for()
     at("#repeatMode").select_option("exact")
     assert at("#repeatSeed").is_hidden() and at("#repeatTrials").is_hidden()
+    assert at("#repeatBlock").is_hidden()
     fill("repeatStart",2350)
     fill("repeatStop",2550)
     fill("repeatIl",-1.15)
